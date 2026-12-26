@@ -10,6 +10,12 @@ release/
 *.pfx
 *.p12
 *.dpapi
+*.pem
+!desktop/update-public.pem
+*.cer
+*.pvk
+.npmrc
+*.part
 installer/
 release-artifacts/
 .local/

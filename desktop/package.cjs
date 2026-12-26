@@ -41,6 +41,7 @@ async function assemble(folder) {
   }
   await fs.writeFile(path.join(app, 'package.json'), JSON.stringify(manifest, null, 2))
   await fs.writeFile(path.join(folder, 'Third-party notices.txt'), await notices())
+  await fs.copyFile(path.join(root, 'LICENSE'), path.join(folder, 'Nasaq-LICENSE.txt'))
   await fs.copyFile(path.join(root, 'README.md'), path.join(folder, 'Nasaq-guide.txt'))
   await fs.cp(path.join(root, 'dist'), dist, { recursive: true })
   await fs.access(path.join(dist, 'index.html'))

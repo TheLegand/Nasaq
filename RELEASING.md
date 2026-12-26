@@ -1,18 +1,21 @@
 # إصدار نَسَق لويندوز
 
-المصدر هنا خاص. صفحة [Nasaq](https://github.com/TheLegand/Nasaq) العامة مخصّصة للتنزيلات والصور فقط. لا ترفع بيانات الاختبار أو ملفات تعريف المستخدم أو مفاتيح التوقيع.
+يضم مستودع [Nasaq](https://github.com/TheLegand/Nasaq) الكود العام وإصدارات ويندوز. يمكن لأي مساهم تنفيذ `npm ci` ثم `npm test` و`npm run package` و`npm run installer` على ويندوز x64 مع Node.js 24. تجنّب رفع ملفات تعريف المستخدم أو بيانات الاختبار الشخصية أو مفاتيح التوقيع.
+
+الخطوات التالية تخصّ الناشر الرسمي. لا تُنفّذ بناء الإصدار بمفتاح خاص على كود غير مراجع، ولا تضع المفتاح في وظائف اختبار طلبات الدمج. أي تفرّع مستقل يحتاج إلى هوية تطبيق ومفتاح عام وقناة تحديث خاصة به.
 
 ## تجهيز إصدار جديد
 
 1. استخدم ويندوز x64 مع Node.js 24 وحساب ويندوز الذي جهّز مفتاح الإصدار. شغّل `npm ci`.
 2. ارفع رقم الإصدار باستخدام `npm version patch --no-git-tag-version` أو حدّد إصدارًا أعلى بصيغة X.Y.Z. أضف الملاحظات العربية بنفس الرقم في `scripts/release-notes.json`.
 3. شغّل `npm run release` ثم `npm run test:desktop`. للتجربة الإضافية للمنبّه استخدم `node tests/desktop.cjs alarm`.
-4. راجع المثبّت والملف الموقّع في `release-artifacts`. ارفع التغييرات إلى المستودع الخاص. راجع وجهة Git قبل الدفع.
-5. أنشئ مسوّدة إصدار في المستودع العام وارفع الملفين فقط. مثال باستخدام GitHub CLI من PowerShell بعد تسجيل الدخول بحساب الناشر
+4. راجع المثبّت والملف الموقّع في `release-artifacts` باستخدام `npm run verify:release`. ارفع الكود الذي بُني منه الإصدار إلى الفرع الرئيسي وتأكد من نجاح الاختبارات.
+5. أنشئ مسوّدة مرتبطة بالتزام البناء نفسه وارفع الملفين فقط. الأوامر التالية مخصّصة لـ PowerShell وGitHub CLI بعد تسجيل الدخول بحساب الناشر.
 
 ```powershell
 $v = (Get-Content -Raw package.json | ConvertFrom-Json).version
-gh release create "v$v" "release-artifacts/Nasaq-Setup-$v.exe" "release-artifacts/update.json" --draft --repo TheLegand/Nasaq --title "Nasaq $v" --notes "Nasaq for Windows x64"
+$commit = git rev-parse HEAD
+gh release create "v$v" "release-artifacts/Nasaq-Setup-$v.exe" "release-artifacts/update.json" --draft --repo TheLegand/Nasaq --target $commit --title "Nasaq $v" --notes "Nasaq for Windows x64"
 Get-FileHash "release-artifacts/Nasaq-Setup-$v.exe","release-artifacts/update.json" -Algorithm SHA256
 gh release view "v$v" --repo TheLegand/Nasaq --json assets
 ```
@@ -22,4 +25,4 @@ gh release view "v$v" --repo TheLegand/Nasaq --json assets
 
 ## مفتاح التحديث
 
-المفتاح الخاص محمي بـ Windows DPAPI لحساب المستخدم الحالي في `%LOCALAPPDATA%\Nasaq-Release\release-v1.dpapi`. احتفظ بنسخة احتياطية آمنة قابلة للاستعادة للحساب ومفاتيحه قبل نقل الجهاز. نسخ ملف DPAPI وحده إلى حساب آخر لا يكفي. لا تعِد تهيئة المفتاح. يتضمن التطبيق المفتاح العام فقط في `desktop/update-public.pem`. عند فقدان المفتاح الخاص، لن تقبل النسخ الحالية توقيعًا بمفتاح جديد وستحتاج إلى توزيع مثبّت موثوق يدويًا. توقيع بيانات التحديث مستقل عن شهادة Windows Authenticode.
+يتضمن التطبيق المفتاح العام في `desktop/update-public.pem`. يوقّع الناشر بيانات التحديث بمفتاح محمي بـ Windows DPAPI على جهاز البناء. لا تعِد تهيئة المفتاح عند تجهيز إصدار. احتفظ بنسخة احتياطية آمنة قابلة للاستعادة للحساب ومفاتيحه قبل نقل الجهاز. نسخ ملف DPAPI وحده إلى حساب آخر لا يكفي. عند فقدان المفتاح الخاص، لن تقبل النسخ الحالية توقيعًا بمفتاح جديد وستحتاج إلى توزيع مثبّت موثوق يدويًا. توقيع بيانات التحديث مستقل عن شهادة Windows Authenticode.

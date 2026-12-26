@@ -2,7 +2,8 @@
   "name": "nasaq",
   "version": "1.1.0",
   "private": true,
-  "description": "Nasaq — Arabic visual notes, calendars and alarms for Windows",
+  "description": "Nasaq — open-source Arabic visual notes, calendars and alarms for Windows",
+  "repository": {"type": "git", "url": "git+https://github.com/TheLegand/Nasaq.git"},
   "main": "desktop/main.cjs",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.mjs",
@@ -11,12 +12,13 @@
     "start": "electron .",
     "package": "npm run build && node desktop/package.cjs",
     "installer": "node desktop/installer.cjs",
+    "verify:release": "node scripts/verify-release.cjs",
     "release": "npm test && npm run package && npm run installer && node scripts/sign-manifest.cjs",
     "test:desktop": "node tests/desktop.cjs"
   },
   "keywords": [],
   "author": "TheLegand",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "productName": "Nasaq",
   "dependencies": {
