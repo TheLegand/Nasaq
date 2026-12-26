@@ -42,7 +42,7 @@ node scripts/verify-release.cjs "$HOME\Downloads"
 
 ## البناء من المصدر
 
-أُتيح الكود بعد نشر النسخة الأولى. للاطلاع على كود **1.1.0** استخدم [المصدر المثبّت لهذا الإصدار](https://github.com/TheLegand/Nasaq/tree/source-v1.1.0) أو [نزّله كملف ZIP](https://github.com/TheLegand/Nasaq/archive/refs/tags/source-v1.1.0.zip). ملفات Source code التلقائية للعلامة القديمة `v1.1.0` تحتوي صفحة التنزيل والصور فقط.
+أُتيح الكود بعد نشر النسخة الأولى. راجع [كود 1.1.0 وتعليمات البناء المحدّثة](https://github.com/TheLegand/Nasaq/tree/source-v1.1.0-build.1) أو [نزّله كملف ZIP](https://github.com/TheLegand/Nasaq/archive/refs/tags/source-v1.1.0-build.1.zip). أضاف هذا التحديث إلى ملف القفل اعتمادية اختيارية يحتاجها npm عند التثبيت النظيف، ولم يتغيّر كود التطبيق. ملفات Source code التلقائية للعلامة القديمة `v1.1.0` تحتوي صفحة التنزيل والصور فقط.
 
 لبناء أحدث كود على ويندوز x64 مع Git وNode.js 24، استخدم PowerShell.
 
