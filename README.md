@@ -1,5 +1,7 @@
 # نَسَق · Nasaq
 
+[![Windows build](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml)
+
 **دفتر ملاحظات مفتوح المصدر بالعربية لويندوز 64 بت.** اربط أفكارك وصورك على خريطة، ونظّم مواعيدك في التقويم، واضبط منبّهًا بنغمة هادئة. تُحفظ بياناتك محليًا، ويمكنك العمل بلا حساب أو اتصال بالإنترنت.
 
 **[تحميل أحدث إصدار](https://github.com/TheLegand/Nasaq/releases/latest)** · [التحقق من التنزيل](#verify) · [البناء من المصدر](#build) · [الإبلاغ عن مشكلة](https://github.com/TheLegand/Nasaq/issues) · [رخصة MIT](LICENSE)

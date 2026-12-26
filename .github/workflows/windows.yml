@@ -1,0 +1,41 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Test and package Nasaq
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run tests
+        run: npm test
+      - name: Build the Windows application without signing keys
+        run: npm run package
+      - name: Check packaged executable, notices and public update key
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $app = "release/Nasaq-$version"
+          foreach ($item in @('Nasaq.exe', 'Third-party notices.txt', 'Nasaq-LICENSE.txt', 'resources/app/dist/index.html', 'resources/app/desktop/update-public.pem')) {
+            if (!(Test-Path -LiteralPath "$app/$item" -PathType Leaf)) { throw "Missing $item" }
+          }
+          if ((Get-FileHash LICENSE).Hash -ne (Get-FileHash "$app/Nasaq-LICENSE.txt").Hash) { throw 'License mismatch' }
+          if ((Get-FileHash desktop/update-public.pem).Hash -ne (Get-FileHash "$app/resources/app/desktop/update-public.pem").Hash) { throw 'Public key mismatch' }
