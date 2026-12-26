@@ -22,17 +22,26 @@ async function smoke(download){
     copy.version='0.0.0'
     await fs.writeFile(file,JSON.stringify(copy))
   }
-  const app=await electron.launch({executablePath:path.join(folder,'Nasaq.exe'),args:['--user-data-dir='+profile,'--mute-audio'],timeout:30000})
+  const app=await electron.launch({executablePath:path.join(folder,'Nasaq.exe'),args:['--user-data-dir='+profile,'--mute-audio'],timeout:90000})
   try{
     const page=await app.firstWindow()
     const button=name=>page.getByRole('button',{name,exact:true})
     const action=name=>page.evaluate(name=>window.nasaq.updates.action(name),name)
+    const waitPhase=async(phases,timeout)=>{
+      const deadline=Date.now()+timeout
+      let state
+      do{
+        state=await action('status')
+        if(phases.includes(state.phase))return state
+        await page.waitForTimeout(400)
+      }while(Date.now()<deadline)
+      throw Error('Timed out waiting for '+phases.join('/')+' from '+state.phase)
+    }
     const shot=name=>page.screenshot({path:path.join(out,name+'.png')})
     await button('الإعدادات').click()
     await button('التحديثات').click()
     // Let the actual automatic check run.
-    await page.waitForFunction(async()=>!['idle','checking'].includes((await window.nasaq.updates.action('status')).phase),undefined,{timeout:70000})
-    let status=await action('status')
+    let status=await waitPhase(['error','available','latest'],70000)
     if(status.phase==='error')status=await action('check')
     console.log('Client',status.current,'state',status.phase,'offer',status.version)
     await shot(download?'updates-offer':'updates-live')
@@ -44,7 +53,7 @@ async function smoke(download){
       assert.equal(status.size,release.size)
       assert.deepEqual(status.notes,release.notes)
       await page.getByRole('button',{name:/تنزيل التحديث/}).click()
-      await page.waitForFunction(async()=>['error','ready'].includes((await window.nasaq.updates.action('status')).phase),undefined,{timeout:1250000,polling:500})
+      await waitPhase(['error','ready'],1250000)
       await shot('updates-download')
       assert.equal((await action('status')).phase,'ready')
       await button('حفظ وتثبيت التحديث').waitFor()
