@@ -1,0 +1,15 @@
+node_modules/
+dist/
+output/
+release/
+*.tsbuildinfo
+.playwright-cli/
+*.log
+.env*
+*.key
+*.pfx
+*.p12
+*.dpapi
+installer/
+release-artifacts/
+.local/

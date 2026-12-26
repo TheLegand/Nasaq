@@ -1,0 +1,134 @@
+const { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, shell, Tray } = require('electron')
+const fs = require('node:fs')
+const path = require('node:path')
+const { pathToFileURL } = require('node:url')
+
+const dist = path.join(__dirname, '..', 'dist')
+const entry = path.join(dist, 'index.html')
+const entryUrl = pathToFileURL(entry).href
+const profile = app.commandLine.getSwitchValue('user-data-dir') ||
+  (!app.isPackaged && process.env.NOTE_PROJECT_PROFILE)
+if (profile) {
+  const dir = path.resolve(profile)
+  fs.mkdirSync(dir, { recursive: true })
+  app.setPath('userData', dir)
+  app.setPath('sessionData', dir)
+}
+
+let win
+let icon
+let tray
+let quitting = false
+
+function show() {
+  if (!win || win.isDestroyed()) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+function setTray(enabled) {
+  if (enabled === Boolean(tray)) return
+  if (!enabled) {
+    tray.destroy()
+    tray = null
+    if (!win.isVisible()) show()
+    return
+  }
+  tray = new Tray(icon)
+  tray.setToolTip('نَسَق — Nasaq')
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'فتح نَسَق', click: show },
+    { type: 'separator' },
+    { label: 'خروج', click: () => app.quit() },
+  ]))
+  tray.on('click', show)
+  tray.on('balloon-click', show)
+}
+
+function trusted(event) {
+  return win && !win.isDestroyed() && event.sender === win.webContents &&
+    event.senderFrame === win.webContents.mainFrame && event.senderFrame.url.split('#')[0] === entryUrl
+}
+
+function connectDesktop() {
+  ipcMain.on('nasaq:tray', (event, enabled) => {
+    if (trusted(event) && typeof enabled === 'boolean') setTray(enabled)
+  })
+  ipcMain.on('nasaq:quit', event => {
+    if (trusted(event)) app.quit()
+  })
+  ipcMain.on('nasaq:ring', (event, title) => {
+    if (!trusted(event) || typeof title !== 'string') return
+    show()
+    if (!win.isFocused()) win.flashFrame(true)
+    const body = title.slice(0, 100) || 'منبّه'
+    if (tray) {
+      tray.displayBalloon({ title: 'منبّه نَسَق', content: body, icon, noSound: true })
+    } else if (Notification.isSupported()) {
+      const notification = new Notification({ title: 'منبّه نَسَق', body, icon, silent: true })
+      notification.on('click', show)
+      notification.show()
+    }
+  })
+}
+
+function handleLink({ url }) {
+  const link = URL.parse(url)
+  if (link && ['https:', 'http:'].includes(link.protocol) && !link.username && !link.password) {
+    shell.openExternal(link.href).catch(error => console.error('Cannot open link:', error.message))
+  }
+  return { action: 'deny' }
+}
+
+async function start() {
+  app.setAppUserModelId('com.nasaq.desktop')
+  Menu.setApplicationMenu(null)
+  icon = nativeImage.createFromPath(path.join(dist, 'Nasaq.ico'))
+  if (icon.isEmpty()) icon = await app.getFileIcon(process.execPath)
+  win = new BrowserWindow({
+    title: 'نَسَق — Nasaq',
+    width: 1480, height: 930, minWidth: 800, minHeight: 570,
+    icon, backgroundColor: '#f8f9fc', show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      sandbox: true, contextIsolation: true, nodeIntegration: false,
+      navigateOnDragDrop: false,
+      // Scheduled alarms run in this local window even while hidden in the tray.
+      autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false,
+    },
+  })
+  const contents = win.webContents
+  contents.setWindowOpenHandler(handleLink)
+  contents.on('will-frame-navigate', event => {
+    if (!event.isMainFrame || event.url !== entryUrl) event.preventDefault()
+  })
+  const permits = permission => permission === 'clipboard-sanitized-write' || permission === 'fullscreen'
+  contents.session.setPermissionCheckHandler((_wc, permission) => permits(permission))
+  contents.session.setPermissionRequestHandler((_wc, permission, answer) => answer(permits(permission)))
+  win.on('focus', () => win.flashFrame(false))
+  win.on('close', event => {
+    if (!quitting && tray) {
+      event.preventDefault()
+      win.hide()
+    }
+  })
+  win.once('ready-to-show', show)
+  setTray(true)
+  connectDesktop()
+  require('./updates.cjs').connectUpdates(win,trusted)
+  await win.loadFile(entry)
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', show)
+  app.on('activate', show)
+  app.on('before-quit', () => { quitting = true })
+  app.on('window-all-closed', () => app.quit())
+  app.whenReady().then(start).catch(error => {
+    console.error('Nasaq failed to start:', error)
+    app.quit()
+  })
+}

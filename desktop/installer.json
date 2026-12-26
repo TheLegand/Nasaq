@@ -1,0 +1,21 @@
+{
+  "appId": "com.nasaq.desktop",
+  "productName": "Nasaq",
+  "directories": {"output":"release-artifacts"},
+  "compression": "normal",
+  "win": {
+    "target": "nsis",
+    "signAndEditExecutable": false,
+    "artifactName": "Nasaq-Setup-${version}.exe"
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "deleteAppDataOnUninstall": false,
+    "runAfterFinish": true,
+    "differentialPackage": false,
+    "allowElevation": false
+  }
+}

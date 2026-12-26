@@ -1,0 +1,183 @@
+/* Filled controls keep the chosen accent. Text and focus rings use its lighter counterpart. */
+.app[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f1f0f7;
+  --muted: #a8abbd;
+  --line: #333644;
+  --panel: #20222d;
+  --canvas: #151720;
+  --inset: #1a1c26;
+  --raised: #272a37;
+  --hover: #303343;
+  --subtle: #c8cad8;
+  --outline: #414558;
+  --accent-text: color-mix(in srgb, var(--accent) 43%, white);
+  --soft: color-mix(in srgb, var(--accent) 24%, var(--panel));
+  --danger: #ff97a5;
+  --danger-soft: #492b37;
+  --shadow: 0 5px 20px #080a143d, 0 1px 4px #04050c42;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.app[data-theme="dark"] * { scrollbar-color: #484c60 transparent }
+.app[data-theme="dark"] :is(button, a, select, input, textarea):focus-visible { outline-color: var(--accent-text) }
+.app[data-theme="dark"] :is(input, textarea)::placeholder { color: #989cad }
+.app[data-theme="dark"] input:is([type="range"], [type="checkbox"]) { accent-color: var(--accent-text) }
+.app[data-theme="dark"] kbd {
+  background: var(--raised);
+  border-color: var(--outline);
+  color: var(--subtle);
+  box-shadow: 0 1px 1px #07091555;
+}
+
+/* Navigation */
+.app[data-theme="dark"] .app-header { background: var(--panel) }
+.app[data-theme="dark"] .searchbox {
+  color: var(--muted);
+  background: var(--inset);
+  border-color: var(--line);
+}
+.app[data-theme="dark"] .searchbox:hover { color: var(--ink); border-color: var(--outline) }
+.app[data-theme="dark"] :is(.side-item, .icon-btn, .fields p) { color: var(--subtle) }
+.app[data-theme="dark"] :is(.side-item small, .section-title, .brand .icon-btn, .save-mark) { color: var(--muted) }
+.app[data-theme="dark"] .save-mark.ok svg { color: #7fd0b4 }
+.app[data-theme="dark"] :is(.local, .side-item:not(.current), .map-item):hover { background: var(--hover) }
+.app[data-theme="dark"] .map-item.chosen { background: #2b2e3d }
+.app[data-theme="dark"] .map-item.chosen .side-item { color: var(--ink) }
+.app[data-theme="dark"] .map-item .side-item:hover { background: transparent }
+.app[data-theme="dark"] .side-item.current { color: var(--accent-text); background: var(--soft) }
+.app[data-theme="dark"] .side-item.current small { color: inherit }
+.app[data-theme="dark"] :is(.board-title:hover, .local-mark, .guide svg, .blank > svg) { color: var(--accent-text) }
+.app[data-theme="dark"] :is(.map-item, .board-row, .symbols, .results) svg[stroke="#6758dc"] { stroke: #a399ff }
+.app[data-theme="dark"] :is(.map-item, .board-row, .symbols, .results) svg[stroke="#3884d2"] { stroke: #79baff }
+
+/* Menus and dialogs */
+.app[data-theme="dark"] :is(.modal, .nc-dialog, .alarm-dialog) {
+  --panel: #232631;
+  border: 1px solid var(--outline);
+  box-shadow: 0 20px 70px #06071388;
+}
+.app[data-theme="dark"] :is(.modal, .nc-dialog, .alarm-dialog)::backdrop,
+.app[data-theme="dark"] .scrim { background: #070914a6 }
+.app[data-theme="dark"] :is(.bar, .floating) {
+  background: var(--raised);
+  border-color: var(--outline);
+}
+.app[data-theme="dark"] .bar i { background: var(--outline) }
+.app[data-theme="dark"] .secondary {
+  color: var(--ink);
+  background: var(--raised);
+  border-color: var(--outline);
+}
+.app[data-theme="dark"] :is(.icon-btn, .secondary):not(:disabled):hover,
+.app[data-theme="dark"] :is(.main-menu, .results, .shape-grid, .symbols, .paper-btns) button:hover,
+.app[data-theme="dark"] .zoom-label:hover { background: var(--hover); color: var(--ink) }
+.app[data-theme="dark"] .bar .icon-btn.active,
+.app[data-theme="dark"] .bar .icon-btn.active:hover { background: var(--accent); color: white }
+.app[data-theme="dark"] :is(.shape-grid, .symbols, .paper-btns) button.active {
+  background: var(--soft);
+  color: var(--accent-text);
+}
+.app[data-theme="dark"] :is(.danger, .save-mark.error, .nc-danger, .alarm-error, .nc [role="alert"]) { color: var(--danger) }
+.app[data-theme="dark"] :is(.danger, .nc-danger, .alarm-delete):not(:disabled):hover,
+.app[data-theme="dark"] .warning { color: var(--danger); background: var(--danger-soft) }
+.app[data-theme="dark"] :is(.toast, .busy) { background: #393e52; border: 1px solid #515771 }
+.app[data-theme="dark"] :is(.filter-input, .library select, .fields input[type="text"], .fields select),
+.app[data-theme="dark"] :is(.nc-fields, .alarm-form) :is(input:not([type="color"], [type="checkbox"], [type="range"]), select, textarea) {
+  border-color: var(--outline);
+  background: var(--inset);
+}
+.app[data-theme="dark"] :is(.fields, .library, .nc-fields, .alarm-form) :is(input, select, textarea):focus,
+.app[data-theme="dark"] .filter-input:focus-within {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+.app[data-theme="dark"] .filter-input input:focus { box-shadow: none }
+.app[data-theme="dark"] .swatches button { border-color: #ffffff2b }
+.app[data-theme="dark"] .swatches button.chosen { outline-color: var(--accent-text) }
+.app[data-theme="dark"] .swatches button:hover { box-shadow: 0 0 0 3px var(--outline) }
+
+/* The canvas follows the theme unless the map has an explicit paper color. */
+.app[data-theme="dark"] .stage:is([data-paper="default"], [data-paper="#243047"]) {
+  --map-dot: #42465b;
+  --map-grid: #282b38;
+}
+.app[data-theme="dark"] .stage:is([data-paper="default"], [data-paper="#243047"]) .react-flow {
+  --xy-connectionline-stroke: var(--accent-text);
+  --xy-selection-border: 1px solid var(--accent-text);
+  --xy-selection-background-color: color-mix(in srgb, var(--accent-text) 12%, transparent);
+}
+.app[data-theme="dark"] .stage:is([data-paper="default"], [data-paper="#243047"]) .tile-body { outline-color: var(--accent-text) }
+.app[data-theme="dark"] .stage[data-paper="#243047"] {
+  --map-dot: #485675;
+  --map-grid: #323f58;
+}
+.app[data-theme="dark"] .stage:is([data-paper="default"], [data-paper="#243047"]) .empty-map > svg { color: var(--accent-text) }
+.app[data-theme="dark"] :is(.stage[data-paper="default"], .stage[data-paper="#243047"], .property-preview) .art-text[data-ink="#272c42"] span { color: var(--ink) }
+.app[data-theme="dark"] .stage:is([data-paper="default"], [data-paper="#243047"]) .react-flow__edge text {
+  fill: var(--ink);
+  stroke: var(--canvas);
+}
+.app[data-theme="dark"] .stage:not([data-paper="default"], [data-paper="#243047"]) .empty-map {
+  color: #202338;
+  --muted: #686c80;
+}
+.app[data-theme="dark"] .react-flow__minimap { --xy-minimap-background-color: var(--raised) }
+.app[data-theme="dark"] .stage:is([data-paper="default"], [data-paper="#243047"]) .react-flow__attribution a { color: var(--muted) }
+.app[data-theme="dark"] :is(.map-note, .photo) { box-shadow: 0 5px 16px #02041044 }
+.app[data-theme="dark"] .tile:hover :is(.map-note, .photo) { box-shadow: 0 8px 24px #01020c66 }
+.app[data-theme="dark"] .board-row { border-color: var(--line) }
+
+/* User-selected note papers, images, and their labels stay true to the original. */
+.app[data-theme="dark"] :is(.map-note, .photo, .library-item) {
+  color-scheme: light;
+  --line: #dedfe8;
+  --ink: #272737;
+  --muted: #62667b;
+  --panel: #fff;
+  --soft: color-mix(in srgb, var(--accent) 10%, white);
+  color: var(--ink);
+}
+.app[data-theme="dark"] :is(.tile-body, .library-item) .icon-btn { color: #5b5e72 }
+.app[data-theme="dark"] :is(.tile-body, .library-item) .icon-btn:hover:not(:disabled) { color: var(--ink); background: #22233d10 }
+.app[data-theme="dark"] .tile .note-snippet input[type="checkbox"] { accent-color: var(--tone) }
+
+/* Calendar */
+.app[data-theme="dark"] .nc {
+  --nc-text: color-mix(in srgb, var(--nc-accent) 35%, white);
+  --nc-soft: color-mix(in srgb, var(--nc-accent) 24%, var(--panel));
+}
+.app[data-theme="dark"] .nc :is(.nc-weekday, .nc-hour-title, .nc-column-name) { background: var(--raised) }
+.app[data-theme="dark"] .nc .nc-today { background: color-mix(in srgb, var(--nc-accent) 13%, var(--panel)) }
+.app[data-theme="dark"] .nc .nc-number[aria-current="date"] { box-shadow: 0 0 0 1px #ffffff32 }
+.app[data-theme="dark"] .nc .nc-filter:hover { color: color-mix(in srgb, var(--nc-tint) 45%, white) }
+.app[data-theme="dark"] .nc :is(.nc-filter i, .nc-swatches button) { box-shadow: 0 0 0 1px #ffffff35 }
+.app[data-theme="dark"] .nc .nc-swatches button[aria-pressed="true"] { outline-color: var(--ink) }
+.app[data-theme="dark"] .nc :is(.nc-chip, .nc-block, .nc-entry) {
+  border-inline-start-color: color-mix(in srgb, var(--nc-tint) 80%, white);
+  background: color-mix(in srgb, var(--nc-tint) 16%, var(--panel));
+}
+.app[data-theme="dark"] .nc :is(.nc-chip, .nc-block, .nc-entry):hover {
+  background: color-mix(in srgb, var(--nc-tint) 22%, var(--panel));
+}
+
+/* Moonlit version of the alarm landscape */
+.app[data-theme="dark"] :is(.alarms, .alarm-dialog) { --alarm-wash: var(--soft) }
+.app[data-theme="dark"] .alarm-banner {
+  background: linear-gradient(112deg, #353c69, #2c304e 46%, #292c43);
+  box-shadow: inset 0 0 0 1px #ffffff0a;
+}
+.app[data-theme="dark"] .alarm-hills circle:first-of-type { fill: #e1dfff; opacity: .12 }
+.app[data-theme="dark"] .alarm-hills circle:nth-of-type(2) { fill: #e7e7ff }
+.app[data-theme="dark"] .alarm-hills > path:nth-of-type(1) { fill: #8589ce }
+.app[data-theme="dark"] .alarm-hills > path:nth-of-type(2) { fill: #6369ab }
+.app[data-theme="dark"] .alarm-hills > path:nth-of-type(3) { fill: #4d528b }
+.app[data-theme="dark"] .alarm-hills > path:nth-of-type(4) { fill: #383e72 }
+.app[data-theme="dark"] .alarm-hills g { stroke: #aeb3ef }
+.app[data-theme="dark"] .alarm-banner :is(.alarm-kicker, .alarm-time small) { color: #d0ceff }
+.app[data-theme="dark"] :is(.alarm-link, .alarm-bell, .alarm-empty svg, .alarm-edit:hover .alarm-pencil, .alarm-icon:not(.alarm-delete):hover),
+.app[data-theme="dark"] .alarm-days button:is(:hover, [aria-pressed="true"]),
+.app[data-theme="dark"] .alarm-tone button:not(:hover) { color: var(--accent-text) }
+.app[data-theme="dark"] .alarm-days button[aria-pressed="true"] { border-color: var(--accent-text) }
+.app[data-theme="dark"] .alarm-switch[aria-checked="true"] { box-shadow: inset 0 0 0 1px #ffffff29 }

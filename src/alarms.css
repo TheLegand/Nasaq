@@ -1,0 +1,230 @@
+.alarms,
+.alarm-dialog {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+  --alarm-wash: color-mix(in srgb, var(--accent) 9%, var(--panel));
+}
+
+.alarms {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+  background: var(--canvas);
+  padding: clamp(18px, 4vw, 48px);
+}
+
+.alarm-page { max-width: 1040px; margin-inline: auto }
+:is(.alarms, .alarm-dialog) :is(h2, h3, p) { margin: 0 }
+:is(.alarms, .alarm-dialog) h2 { font-size: 20px; font-weight: 650 }
+:is(.alarms, .alarm-dialog) :is(button, input, select) { font: inherit; color: inherit }
+:is(.alarms, .alarm-dialog) button {
+  border: 0;
+  border-radius: 9px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background-color .15s, color .15s;
+}
+
+:is(.alarms, .alarm-dialog) :is(button, input, select):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+:is(.alarms, .alarm-dialog) :is(.alarm-primary, .alarm-secondary) {
+  min-height: 36px;
+  padding: 7px 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+:is(.alarms, .alarm-dialog) .alarm-primary { color: white; background: var(--accent) }
+:is(.alarms, .alarm-dialog) .alarm-primary:hover { filter: brightness(.94) }
+.alarm-dialog .alarm-secondary { border: 1px solid var(--line); background: var(--panel) }
+.alarm-dialog .alarm-secondary:hover { background: var(--canvas) }
+:is(.alarms, .alarm-dialog) .alarm-icon { color: var(--muted); width: 34px; height: 34px }
+:is(.alarms, .alarm-dialog) .alarm-icon:hover { background: var(--alarm-wash); color: var(--accent) }
+.alarm-inline { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+
+.alarm-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 24px 36px;
+  min-height: 188px;
+  border-radius: 20px;
+  background: color-mix(in srgb, #9384fe 16%, var(--panel));
+}
+.alarm-banner-copy { position: relative; z-index: 1; min-width: 0; max-width: 60% }
+.alarm-kicker { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 15px; font-weight: 600 }
+.alarm-time { display: inline-flex; align-items: baseline; line-height: 1.2; gap: .22em; white-space: nowrap; font-size: 32px }
+.alarm-time b { font-family: inherit; font-weight: 550; font-variant-numeric: tabular-nums; letter-spacing: -.04em }
+.alarm-time small { font-size: .54em; font-weight: 500; color: var(--muted) }
+.alarm-banner .alarm-time { font-size: 60px; margin-block: 4px }
+.alarm-banner .alarm-time small { font-size: .42em; color: var(--accent) }
+.alarm-when { font-size: 14px; font-weight: 500 }
+.alarm-banner-copy strong { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right }
+.alarm-hills { position: absolute; height: 100%; left: 0; bottom: 0; pointer-events: none }
+.alarm-list-header { margin-block: 32px 16px }
+.alarm-empty {
+  padding: 44px 20px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px dashed color-mix(in srgb, var(--muted) 36%, transparent);
+  border-radius: 16px;
+  color: var(--muted);
+}
+.alarm-empty svg { color: var(--accent) }
+.alarm-empty h3 { margin-block: 12px 6px; color: var(--ink); font-size: 17px }
+.alarm-list { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) }
+.alarm-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 8px 22px 8px 12px;
+}
+.alarm-row:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)) }
+.alarms .alarm-edit {
+  min-width: 0;
+  flex: 1;
+  gap: 24px;
+  text-align: start;
+  justify-content: start;
+  padding-block: 12px;
+}
+.alarm-edit .alarm-time { min-width: 3.5em }
+.alarm-row[data-enabled="false"] .alarm-edit { color: var(--muted) }
+.alarm-details { display: block; flex: 1; min-width: 0; color: var(--muted); font-size: 13px }
+.alarm-details > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.alarm-details strong { font-size: 16px; font-weight: 600; margin-bottom: 3px; text-align: right }
+.alarm-row[data-enabled="true"] .alarm-details strong { color: var(--ink) }
+.alarm-melody { color: var(--muted); display: flex; align-items: center; gap: 5px; font-size: 13px; width: 105px }
+.alarm-pencil { color: var(--muted) }
+.alarm-edit:hover .alarm-pencil { color: var(--accent) }
+.alarm-actions { display: flex; align-items: center; gap: 3px }
+.alarms .alarm-delete:hover { background: #fff0ef; color: #bc3c45 }
+.alarms .alarm-hint { margin: 16px auto 0; color: var(--muted); font-size: 13px; text-align: center }
+:is(.alarms, .alarm-dialog) .alarm-switch {
+  background: color-mix(in srgb, var(--muted) 38%, var(--panel));
+  width: 44px;
+  height: 25px;
+  border-radius: 99px;
+  position: relative;
+  flex-shrink: 0;
+}
+.alarm-actions .alarm-switch { margin-left: 16px }
+.alarm-switch::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  height: 19px;
+  width: 19px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 4px #1d1e4129;
+  transition: transform .18s;
+}
+:is(.alarms, .alarm-dialog) .alarm-switch[aria-checked="true"] { background: var(--accent) }
+.alarm-switch[aria-checked="true"]::after { transform: translateX(-19px) }
+
+.alarm-dialog {
+  width: min(490px, 94vw);
+  max-height: 94dvh;
+  max-width: none;
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 22px 80px #1a1d3838;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.alarm-dialog::backdrop { background: #1a1d3858; backdrop-filter: blur(3px) }
+.alarm-dialog header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px }
+.alarm-form { display: grid; gap: 15px; grid-template-columns: minmax(0, 1fr); font-weight: 500 }
+.alarm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+.alarm-form label, .alarm-pair > div { display: grid; gap: 6px; min-width: 0 }
+.alarm-form :is(input:not([type="range"]), select) {
+  display: block;
+  height: 40px;
+  width: 100%;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 10px;
+  font-weight: 400;
+}
+.alarm-form :is(input[type="time"], input[type="date"]) { background: var(--canvas); height: 48px; font-weight: 550 }
+.alarm-form input[type="time"] { font-size: 20px }
+.alarm-form input::-webkit-calendar-picker-indicator { cursor: pointer }
+.alarm-repeat small { color: var(--muted); font-weight: 400; font-size: 12px }
+.alarm-dialog .alarm-link { color: var(--accent); font-size: 13px; font-weight: 600 }
+.alarm-dialog .alarm-link:hover { text-decoration: underline }
+.alarm-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-block: 7px 4px }
+.alarm-days button { border: 1px solid var(--line); font-size: 13px; height: 36px }
+.alarm-days button:is(:hover, [aria-pressed="true"]) { color: var(--accent); background: var(--alarm-wash) }
+.alarm-days button[aria-pressed="true"] { border-color: var(--accent); font-weight: 600 }
+.alarm-tone { display: flex; gap: 6px }
+.alarm-tone button { flex-shrink: 0; width: 40px; background: var(--alarm-wash); color: var(--accent) }
+.alarm-tone button:hover { background: var(--accent); color: white }
+.alarm-form .alarm-volume { display: flex; align-items: center; gap: 12px; color: var(--muted) }
+.alarm-volume input { flex: 1; margin: 0; accent-color: var(--accent); cursor: pointer }
+.alarm-volume span { min-width: 40px; font-variant-numeric: tabular-nums }
+.alarm-dialog footer { display: flex; gap: 10px; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line) }
+.alarm-dialog .alarm-danger { background: #bc3c45 }
+.alarm-dialog .alarm-delete-message { margin-bottom: 24px; overflow-wrap: anywhere }
+.alarm-error { color: #c23e4b }
+.alarm-ringing { display: grid; justify-items: center; gap: 14px; padding: 26px 12px 12px }
+.alarm-ringing .alarm-time { font-size: 56px; color: var(--ink) }
+.alarm-ringing h2 { margin-bottom: 16px; overflow-wrap: anywhere; text-align: center }
+.alarm-bell { display: grid; place-items: center; width: 70px; height: 70px; margin-bottom: 12px; border-radius: 50%; color: var(--accent); background: var(--alarm-wash) }
+.alarm-ringing button { width: min(290px, 100%); min-height: 44px; font-size: 16px }
+@media (prefers-reduced-motion: no-preference) {
+  .alarm-bell { animation: alarm-pulse 1.8s ease-out infinite }
+  @keyframes alarm-pulse { from { box-shadow: 0 0 0 0 var(--alarm-wash) } to { box-shadow: 0 0 0 28px transparent } }
+}
+@container (max-width: 770px) {
+  .alarm-hills { width: 53%; height: auto }
+  .alarm-banner-copy { max-width: 65% }
+  .alarm-row, .alarms .alarm-edit { gap: 12px }
+  .alarm-melody, .alarm-pencil { display: none }
+  .alarm-actions .alarm-switch { margin-left: 6px }
+}
+@container (max-width: 545px) {
+  .alarm-banner { min-height: 146px; padding: 20px }
+  .alarm-banner-copy { max-width: 79% }
+  .alarm-banner .alarm-time { font-size: 42px }
+  .alarm-hills { width: 47%; opacity: .7 }
+  .alarm-kicker, .alarm-when { font-size: 13px }
+  .alarm-list-header { margin-block: 22px 12px }
+  .alarm-list-header h2 { font-size: 18px }
+  .alarms .alarm-primary { padding-inline: 10px }
+  .alarm-row { padding: 8px 14px; gap: 6px }
+  .alarms .alarm-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 5px }
+  .alarm-time { font-size: 28px }
+  .alarm-actions { display: grid; grid-template-columns: 34px 34px; gap: 8px 4px }
+  .alarm-actions .alarm-switch { grid-column: 1 / -1; margin-inline: auto }
+}
+@media (max-width: 490px) {
+  .alarm-dialog { padding: 18px 14px }
+  .alarm-pair { gap: 8px }
+  .alarm-form :is(input:not([type="range"]), select) { padding-inline: 4px; font-size: 13px }
+  .alarm-form input[type="time"] { font-size: 15px }
+  .alarm-tone button { width: 32px }
+  .alarm-days { gap: 3px }
+  .alarm-days button { font-size: 11px }
+}
