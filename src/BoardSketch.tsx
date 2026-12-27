@@ -1,3 +1,4 @@
+import {t} from './i18n.ts'
 import {useMemo} from 'react'
 import type {Board,Tile} from './model'
 import {PlaneArt,ShapeArt} from './Tiles'
@@ -54,7 +55,7 @@ export function BoardSketch({board,active,move,notesOnly}:Props){
       return <g key={n.id} data-tile={n.id} className={lit?'ns-lit':''}
         transform={'translate('+x+' '+y+') rotate('+(d.rotate||0)+' '+width/2+' '+height/2+')'}
         onClick={move?()=>move(n.id):undefined} style={{cursor:move?'pointer':undefined}}>
-        <title>{d.title||'بدون عنوان'}</title>
+        <title>{d.title||t('بدون عنوان','Untitled')}</title>
         <rect width={width} height={height} rx={r} fill={d.color} stroke={lit?'#6656ec':'#29224c30'}
           strokeWidth={lit?2.8:1} vectorEffect="non-scaling-stroke"/>
         <g pointerEvents="none">

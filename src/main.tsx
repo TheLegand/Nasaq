@@ -1,3 +1,4 @@
+import {t as tr,language,dir} from './i18n'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/ibm-plex-sans-arabic/400.css'
 import '@fontsource/ibm-plex-sans-arabic/500.css'
@@ -13,9 +14,12 @@ import './premium.css'
 import './night.css'
 import './studio.css'
 
-if (window.nasaq?.preview) document.title='نَسَق · نسخة تجريبية منفصلة'
+document.documentElement.lang=language
+document.documentElement.dir=dir
+document.title=window.nasaq?.preview?tr('نَسَق · نسخة تجريبية منفصلة','Nasaq · Preview'):tr('نَسَق — Nasaq','Nasaq')
+window.nasaq?.setLanguage(language)
 const root=createRoot(document.getElementById('root')!)
-load().then(data=>root.render(<App initial={data||(window.nasaq?.preview?previewWorkspace():fresh())}/>)).catch(error=>{
+load().then(data=>root.render(<App pristine={!data} initial={data||(window.nasaq?.preview?previewWorkspace():fresh())}/>)).catch(error=>{
   console.error(error)
-  root.render(<div className="load-error">تعذّر الوصول إلى البيانات المحلية. <button className="primary" onClick={()=>location.reload()}>إعادة المحاولة</button></div>)
+  root.render(<div className="load-error">{tr("تعذّر الوصول إلى البيانات المحلية.","Could not access local data.")} <button className="primary" onClick={()=>location.reload()}>{tr("إعادة المحاولة","Retry")}</button></div>)
 })

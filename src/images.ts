@@ -1,5 +1,7 @@
+import { t } from './i18n.ts'
+
 export async function imageData(file: File): Promise<string> {
-  if (!file.type.startsWith('image/') || file.size > 30 * 1024 * 1024) throw Error('اختر صورة أصغر من 30 ميجابايت')
+  if (!file.type.startsWith('image/') || file.size > 30 * 1024 * 1024) throw Error(t('اختر صورة أصغر من 30 ميجابايت', 'Choose an image under 30 MB'))
   const image = await createImageBitmap(file)
   const scale = Math.min(1, 2240 / Math.max(image.width, image.height))
   const canvas = document.createElement('canvas')

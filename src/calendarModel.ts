@@ -1,3 +1,5 @@
+import { t } from './i18n.ts'
+
 export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
 export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'
 export type CalendarGroup = { id: string; name: string; color: string; visible: boolean }
@@ -31,12 +33,24 @@ export type CalendarData = {
   accent: string
 }
 
+const defaultNames = {
+  personal: ['شخصي', 'Personal'],
+  work: ['العمل', 'Work'],
+  study: ['الدراسة', 'Study'],
+} as const
+
+// Localize untouched built-in labels in existing workspaces without rewriting them.
+export function calendarName(group: CalendarGroup) {
+  const names = Object.hasOwn(defaultNames, group.id) ? defaultNames[group.id as keyof typeof defaultNames] : undefined
+  return names && (group.name === names[0] || group.name === names[1]) ? t(names[0], names[1]) : group.name
+}
+
 export const defaultCalendar: CalendarData = {
   events: [],
   calendars: [
-    { id: 'personal', name: 'شخصي', color: '#6457db', visible: true },
-    { id: 'work', name: 'العمل', color: '#178676', visible: true },
-    { id: 'study', name: 'الدراسة', color: '#d07b28', visible: true },
+    { id: 'personal', name: t(...defaultNames.personal), color: '#6457db', visible: true },
+    { id: 'work', name: t(...defaultNames.work), color: '#178676', visible: true },
+    { id: 'study', name: t(...defaultNames.study), color: '#d07b28', visible: true },
   ],
   view: 'month',
   weekStart: 6,
@@ -82,7 +96,7 @@ export function timeKey(m: number) {
 export function clockText(time: string, clock: CalendarData['clock']) {
   if (clock === '24') return time
   const hour = Number(time.slice(0, 2))
-  return (hour % 12 || 12) + time.slice(2) + (hour < 12 ? ' ص' : ' م')
+  return (hour % 12 || 12) + time.slice(2) + (hour < 12 ? t(' ص', ' AM') : t(' م', ' PM'))
 }
 
 /** Multi-day spans are inclusive and all-day. Repeating events have one day per occurrence. */

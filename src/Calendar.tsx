@@ -1,3 +1,4 @@
+import { dir, english, locale, t } from './i18n.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
 import {
@@ -5,7 +6,7 @@ import {
   CalendarClock, Link2, Palette, Plus, Repeat2, SlidersHorizontal, Trash2, Undo2, X,
 } from 'lucide-react'
 import {
-  asDate, clockText, dayKey, defaultCalendar, minutes, nextReminder, occurs,
+  asDate, calendarName, clockText, dayKey, defaultCalendar, minutes, nextReminder, occurs,
   shiftDay, shiftMonth, startOfWeek, timeKey, timingConflict,
 } from './calendarModel'
 import type { CalendarData, CalendarEvent, CalendarView, Repeat, TimeSlot } from './calendarModel'
@@ -28,13 +29,17 @@ type Actions = {
   edit: (item: Item) => void
 }
 
-const week = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
-const views: Record<CalendarView, string> = { month: 'شهر', week: 'أسبوع', day: 'يوم', agenda: 'قائمة' }
+const dayOfWeek = new Intl.DateTimeFormat(locale, { weekday: 'long' })
+const shortWeekday = new Intl.DateTimeFormat(locale, { weekday: 'short' })
+const week = Array.from({ length: 7 }, (_, i) => dayOfWeek.format(new Date(2023, 0, 1 + i)))
+const dayLabels = week.map((name, i) => english ? shortWeekday.format(new Date(2023, 0, 1 + i)) : name)
+const views: Record<CalendarView, string> = { month: t('شهر', 'Month'), week: t('أسبوع', 'Week'), day: t('يوم', 'Day'), agenda: t('قائمة', 'Agenda') }
 const repeatLabels: Record<Repeat, string> = {
-  none: 'بدون تكرار', daily: 'يوميًا', weekly: 'أسبوعيًا', monthly: 'شهريًا', yearly: 'سنويًا',
+  none: t('بدون تكرار', 'Does not repeat'), daily: t('يوميًا', 'Daily'), weekly: t('أسبوعيًا', 'Weekly'), monthly: t('شهريًا', 'Monthly'), yearly: t('سنويًا', 'Yearly'),
 }
 const colors = ['#6155e9', '#3579c8', '#178676', '#d07b28', '#d05773', '#9860bd']
-const locale = 'ar-EG-u-ca-gregory-nu-latn'
+const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: 'full' })
+const rangeDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' })
 const monthYear = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
 const longDate = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', weekday: 'long' })
 const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
@@ -75,9 +80,8 @@ export default function Calendar(props: Props) {
 
   const start = startOfWeek(date, weekStart)
   const end = shiftDay(start, 6)
-  const title = view === 'day' ? longDate.format(date) + ' ' + date.getFullYear() :
-    view === 'week' ? (start.getMonth() === end.getMonth() ? start.getDate() : shortDate.format(start)) +
-      ' – ' + shortDate.format(end) + ' ' + end.getFullYear() :
+  const title = view === 'day' ? fullDate.format(date) :
+    view === 'week' ? rangeDate.formatRange(start, end) :
     monthYear.format(date)
   const weekdays = order(weekStart).filter(i => days.includes(i))
   const list = useMemo(() => {
@@ -85,7 +89,7 @@ export default function Calendar(props: Props) {
     const filtered: Item[] = []
     for (const event of events) {
       const group = groups.get(event.calendarId)
-      if (group) filtered.push({ ...event, tint: event.color || group.color, group: group.name })
+      if (group) filtered.push({ ...event, tint: event.color || group.color, group: calendarName(group) })
     }
     return filtered.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start))
   }, [events, calendars])
@@ -122,40 +126,40 @@ export default function Calendar(props: Props) {
   }
   const visible = calendars.some(c => c.visible)
   const columns = view === 'day' ? 1 : weekdays.length
-  return <section className={'nc' + (value.compact ? ' nc-compact' : '') + (isLight(value.accent) ? ' nc-light' : '')} dir="rtl"
-    style={{ '--nc-accent': value.accent, '--nc-cols': columns } as CSSProperties} aria-label="التقويم">
+  return <section className={'nc' + (value.compact ? ' nc-compact' : '') + (isLight(value.accent) ? ' nc-light' : '')} dir={dir}
+    style={{ '--nc-accent': value.accent, '--nc-cols': columns } as CSSProperties} aria-label={t('التقويم', 'Calendar')}>
     <div className="nc-tools">
       <div className="nc-row nc-navigate">
         <h2 aria-live="polite">
-          <label className="nc-jump" title="الانتقال إلى تاريخ">
+          <label className="nc-jump" title={t('الانتقال إلى تاريخ', 'Go to date')}>
             {title}
-            <input aria-label="الانتقال إلى تاريخ" type="date" min="1000-01-01" max="9999-12-31"
+            <input aria-label={t('الانتقال إلى تاريخ', 'Go to date')} type="date" min="1000-01-01" max="9999-12-31"
               value={dayKey(date)} onChange={e => {
                 if (e.currentTarget.value && e.currentTarget.validity.valid) setDate(asDate(e.currentTarget.value))
               }}/>
           </label>
         </h2>
-        <button className="nc-icon" title="السابق" aria-label="السابق" onClick={() => change(-1)}><ChevronRight/></button>
-        <button className="nc-icon" title="التالي" aria-label="التالي" onClick={() => change(1)}><ChevronLeft/></button>
-        <button className="nc-button" onClick={() => setDate(new Date())}>اليوم</button>
+        <button className="nc-icon" title={t('السابق', 'Previous')} aria-label={t('السابق', 'Previous')} onClick={() => change(-1)}>{english ? <ChevronLeft/> : <ChevronRight/>}</button>
+        <button className="nc-icon" title={t('التالي', 'Next')} aria-label={t('التالي', 'Next')} onClick={() => change(1)}>{english ? <ChevronRight/> : <ChevronLeft/>}</button>
+        <button className="nc-button" onClick={() => setDate(new Date())}>{t('اليوم', 'Today')}</button>
       </div>
-      <div className="nc-switcher" role="group" aria-label="طريقة العرض">
+      <div className="nc-switcher" role="group" aria-label={t('طريقة العرض', 'Calendar view')}>
         {(Object.keys(views) as CalendarView[]).map(v => <button key={v} aria-pressed={v === view}
           onClick={() => onChange({ ...value, view: v })}>{views[v]}</button>)}
       </div>
       <div className="nc-row">
-        <button className="nc-icon nc-config" title="تخصيص التقويم" aria-label="تخصيص التقويم" onClick={() => setSettings(true)}><SlidersHorizontal/></button>
-        <button className="nc-button nc-primary" onClick={() => actions.create(date)}><Plus/>موعد جديد</button>
+        <button className="nc-icon nc-config" title={t('تخصيص التقويم', 'Customize calendar')} aria-label={t('تخصيص التقويم', 'Customize calendar')} onClick={() => setSettings(true)}><SlidersHorizontal/></button>
+        <button className="nc-button nc-primary" onClick={() => actions.create(date)}><Plus/>{t('موعد جديد', 'New event')}</button>
       </div>
     </div>
     <div className="nc-filters">
       {calendars.map(c => <button key={c.id} className="nc-filter" style={tint(c.color)}
-        aria-pressed={c.visible} title={c.visible ? 'إخفاء ' + c.name : 'عرض ' + c.name} onClick={() => filter(c.id)}>
-        <i/>{c.name}
+        aria-pressed={c.visible} title={(c.visible ? t('إخفاء ', 'Hide ') : t('عرض ', 'Show ')) + calendarName(c)} onClick={() => filter(c.id)}>
+        <i/>{calendarName(c)}
       </button>)}
       {!visible && <button className="nc-link" onClick={() => onChange({
         ...value, calendars: calendars.map(c => ({ ...c, visible: true })),
-      })}>إظهار الكل</button>}
+      })}>{t('إظهار الكل', 'Show all')}</button>}
     </div>
     {view === 'month' ? <Month actions={actions} schedule={schedule} weekdays={weekdays} date={date}/> :
       view === 'agenda' ? <Agenda actions={actions} schedule={schedule} date={date}/> :
@@ -171,7 +175,7 @@ function DayButton({ d, actions }: { d: Day; actions: Actions }) {
 }
 
 function EventChip({ item, actions }: { item: Item; actions: Actions }) {
-  const time = item.allDay ? 'طوال اليوم' : clockText(item.start, actions.value.clock)
+  const time = item.allDay ? t('طوال اليوم', 'All day') : clockText(item.start, actions.value.clock)
   return <button className="nc-chip" style={tint(item.tint)} title={item.title + ' · ' + time}
     onClick={() => actions.edit(item)}>
     <bdi>{item.title}</bdi>
@@ -185,14 +189,14 @@ function Month({ actions, schedule, weekdays, date }: {
   const limit = actions.value.compact ? 3 : 2
   return <div className="nc-board nc-month-wrap">
     <div className="nc-month" style={{ gridTemplateRows: '38px repeat(' + schedule.length / weekdays.length + ', minmax(99px, 1fr))' }}>
-      {weekdays.map(n => <div key={n} className="nc-weekday">{week[n]}</div>)}
+      {weekdays.map(n => <div key={n} className="nc-weekday" title={week[n]}>{dayLabels[n]}</div>)}
       {schedule.map(d => <div key={d.key} className={'nc-cell' + (date.getMonth() !== d.date.getMonth() ? ' nc-outside' : '') +
         (d.key === actions.today ? ' nc-today' : '')}>
-        <button className="nc-create" aria-label={'موعد جديد في ' + longDate.format(d.date)} onClick={() => actions.create(d.date)}><Plus/></button>
+        <button className="nc-create" aria-label={t('موعد جديد في ', 'New event on ') + longDate.format(d.date)} onClick={() => actions.create(d.date)}><Plus/></button>
         <DayButton d={d} actions={actions}/>
         {d.items.slice(0, limit).map(e => <EventChip key={e.id} item={e} actions={actions}/>)}
         {d.items.length > limit && <button className="nc-more" onClick={() => actions.select(d.date)}>
-          +{d.items.length - limit} أخرى
+          +{d.items.length - limit} {t('أخرى', 'more')}
         </button>}
       </div>)}
     </div>
@@ -236,15 +240,16 @@ function TimeGrid({ actions, schedule, now, selected }: { actions: Actions; sche
     container.scrollTop = hour * initialHour
     if (selectedIndex >= 0) {
       const column = container.querySelectorAll<HTMLElement>('.nc-column-name')[selectedIndex]
-      container.scrollLeft = Math.min(0, container.clientWidth / 2 - (selectedIndex + .5) * column.offsetWidth - 66)
+      const offset = Math.max(0, 66 + (selectedIndex + .5) * column.offsetWidth - container.clientWidth / 2)
+      container.scrollLeft = dir === 'ltr' ? offset : -offset
     }
   }, [hour, selected, initialHour, selectedIndex])
   return <div className="nc-board nc-scroll" ref={scroller}>
     <div className="nc-grid" style={{ '--nc-hour': hour + 'px' } as CSSProperties}>
       <div className="nc-grid-heading">
-        <div className="nc-hour-title">{hasAllDay ? 'طوال اليوم' : <Clock3/>}</div>
+        <div className="nc-hour-title">{hasAllDay ? t('طوال اليوم', 'All day') : <Clock3/>}</div>
         {schedule.map(d => <div key={d.key} className="nc-column-name">
-          <div>{week[d.date.getDay()]} <DayButton d={d} actions={actions}/></div>
+          <div>{dayLabels[d.date.getDay()]} <DayButton d={d} actions={actions}/></div>
           {d.items.filter(e => e.allDay).map(e => <EventChip key={e.id} item={e} actions={actions}/>)}
         </div>)}
       </div>
@@ -252,7 +257,7 @@ function TimeGrid({ actions, schedule, now, selected }: { actions: Actions; sche
         <div>{hours.map(h => <div key={h} className="nc-hour">{time(timeKey(h * 60))}</div>)}</div>
         {schedule.map(d => <div key={d.key} className={'nc-day' + (d.key === actions.today ? ' nc-today' : '')}>
           {hours.map(h => <button key={h} className="nc-slot" onClick={() => actions.create(d.date, h)}
-            aria-label={'موعد جديد ' + longDate.format(d.date) + ' ' + time(timeKey(h * 60))}/>)}
+            aria-label={t('موعد جديد ', 'New event on ') + longDate.format(d.date) + ' ' + time(timeKey(h * 60))}/>)}
           {arrange(d.items, hour).map(({ item, top, height, width, lane }) => {
             const span = time(item.start) + ' – ' + time(item.end)
             return <button key={item.id} className="nc-block" onClick={() => actions.edit(item)}
@@ -274,13 +279,13 @@ function Agenda({ actions, schedule, date }: { actions: Actions; schedule: Day[]
   const time = (v: string) => clockText(v, actions.value.clock)
   return <div className="nc-board nc-agenda">
     {!days.length && <div className="nc-empty">
-      <CalendarDays/><h3>لا توجد مواعيد ظاهرة هذا الشهر</h3>
-      <button className="nc-button" onClick={() => actions.create(date)}><Plus/>إضافة موعد</button>
+      <CalendarDays/><h3>{t('لا توجد مواعيد ظاهرة هذا الشهر', 'No visible events this month')}</h3>
+      <button className="nc-button" onClick={() => actions.create(date)}><Plus/>{t('إضافة موعد', 'Add event')}</button>
     </div>}
     {days.map(d => <div key={d.key}>
       <div className="nc-date-line"><DayButton d={d} actions={actions}/>{week[d.date.getDay()]}</div>
       {d.items.map(item => <button key={item.id} className="nc-entry" style={tint(item.tint)} onClick={() => actions.edit(item)}>
-        <time>{item.allDay ? 'طوال اليوم' : time(item.start) + ' – ' + time(item.end)}</time>
+        <time>{item.allDay ? t('طوال اليوم', 'All day') : time(item.start) + ' – ' + time(item.end)}</time>
         <bdi>{item.title}</bdi>{item.repeat !== 'none' && <Repeat2/>}{item.noteId && <Link2/>}
         <span>{item.group}</span>
       </button>)}
@@ -299,7 +304,7 @@ function Modal({ title, children, close }: { title: string; children: ReactNode;
   return <dialog ref={ref} className="nc-dialog" aria-label={title} onCancel={close}
     onKeyDown={e => e.stopPropagation()}>
     <div className="nc-dialog-title">
-      <h3>{title}</h3><button type="button" className="nc-icon" onClick={close} aria-label="إغلاق"><X/></button>
+      <h3>{title}</h3><button type="button" className="nc-icon" onClick={close} aria-label={t('إغلاق', 'Close')}><X/></button>
     </div>
     {children}
   </dialog>
@@ -309,10 +314,10 @@ function Swatches({ current, change, base }: { current: string; change: (color: 
   const all = base ? ['', ...colors] : colors
   return <div className="nc-row nc-swatches">
     {all.map(c => <button type="button" key={c} style={tint(c || base!)} aria-pressed={current === c}
-      title={c || 'لون التقويم'} aria-label={c || 'لون التقويم'} className={!c ? 'nc-base' : ''}
+      title={c || t('لون التقويم', 'Calendar color')} aria-label={c || t('لون التقويم', 'Calendar color')} className={!c ? 'nc-base' : ''}
       onClick={() => change(c)}>{current === c && <Check/>}</button>)}
-    <label className="nc-picker" title="لون مخصص">
-      <Palette/><input type="color" aria-label="لون مخصص" value={current || base}
+    <label className="nc-picker" title={t('لون مخصص', 'Custom color')}>
+      <Palette/><input type="color" aria-label={t('لون مخصص', 'Custom color')} value={current || base}
         onChange={e => change(e.target.value)}/>
     </label>
   </div>
@@ -320,7 +325,7 @@ function Swatches({ current, change, base }: { current: string; change: (color: 
 
 export function Schedule(props: Props & {event:CalendarEvent, close:()=>void}){
   const {value}=props
-  return <div className={'nc ns-event-wrapper'+(isLight(value.accent)?' nc-light':'')} dir="rtl"
+  return <div className={'nc ns-event-wrapper'+(isLight(value.accent)?' nc-light':'')} dir={dir}
     style={{'--nc-accent':value.accent} as CSSProperties}>
     <EventDialog {...props} move={()=>{}}/>
   </div>
@@ -359,11 +364,11 @@ function EventDialog({ value, onChange, event, close, notes, openNote, addAlarm,
   }
   function save(e: FormEvent) {
     e.preventDefault()
-    if (!draft.title) return warn('أدخل عنوان الموعد')
-    if (!v.allDay && v.end <= v.start) return warn('اختر وقت انتهاء بعد وقت البداية')
-    if (draft.endDay < v.day || (draft.until && draft.until < v.day)) return warn('تاريخ النهاية يسبق البداية')
+    if (!draft.title) return warn(t('أدخل عنوان الموعد', 'Enter an event title.'))
+    if (!v.allDay && v.end <= v.start) return warn(t('اختر وقت انتهاء بعد وقت البداية', 'Choose an end time after the start time.'))
+    if (draft.endDay < v.day || (draft.until && draft.until < v.day)) return warn(t('تاريخ النهاية يسبق البداية', 'The end date must be on or after the start date.'))
     const alarm = reminder && nextReminder(draft, new Date())
-    if (reminder && !alarm) return warn('لا يوجد موعد قادم لضبط المنبّه. غيّر الوقت أو أزل اختيار المنبّه.')
+    if (reminder && !alarm) return warn(t('لا يوجد موعد قادم لضبط المنبّه. غيّر الوقت أو أزل اختيار المنبّه.', 'This event has no upcoming occurrence. Change the time or uncheck the alarm option.'))
     const updated = editing ? value.events.map(item => item.id === draft.id ? draft : item) : [...value.events, draft]
     const d = asDate(draft.day)
     const hidden = (value.view === 'week' || value.view === 'month') && !value.days.includes(d.getDay())
@@ -377,75 +382,75 @@ function EventDialog({ value, onChange, event, close, notes, openNote, addAlarm,
     onChange({ ...value, events: value.events.filter(item => item.id !== event.id) })
     close()
   }
-  return <Modal title={editing ? 'تعديل الموعد' : 'موعد جديد'} close={close}>
+  return <Modal title={editing ? t('تعديل الموعد', 'Edit event') : t('موعد جديد', 'New event')} close={close}>
     <form onSubmit={save}>
       <div className="nc-fields">
-        <input aria-label="عنوان الموعد" data-first placeholder="عنوان الموعد" className="nc-event-title" required
+        <input dir="auto" aria-label={t('عنوان الموعد', 'Event title')} data-first placeholder={t('عنوان الموعد', 'Event title')} className="nc-event-title" required
           value={v.title} onChange={e => patch({ title: e.target.value })}/>
         <div className="nc-pair">
-          <label>التاريخ<input type="date" min="1000-01-01" max="9999-12-31" value={v.day} required
+          <label>{t('التاريخ', 'Date')}<input type="date" min="1000-01-01" max="9999-12-31" value={v.day} required
             onChange={({ target: { value: day } }) => patch({ day, endDay: !span || v.day === v.endDay || day > v.endDay ? day : v.endDay })}/></label>
-          <label>التقويم<select value={v.calendarId} onChange={e => patch({ calendarId: e.target.value })}>
-            {value.calendars.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <label>{t('التقويم', 'Calendar')}<select value={v.calendarId} onChange={e => patch({ calendarId: e.target.value })}>
+            {value.calendars.map(c => <option key={c.id} value={c.id}>{calendarName(c)}</option>)}
           </select></label>
         </div>
-        <label className="nc-check"><input type="checkbox" checked={v.allDay} onChange={e => patch({ allDay: e.target.checked })}/>طوال اليوم</label>
-        {span && <label>حتى تاريخ<input type="date" required min={v.day} max="9999-12-31" value={v.endDay}
+        <label className="nc-check"><input type="checkbox" checked={v.allDay} onChange={e => patch({ allDay: e.target.checked })}/>{t('طوال اليوم', 'All day')}</label>
+        {span && <label>{t('حتى تاريخ', 'End date')}<input type="date" required min={v.day} max="9999-12-31" value={v.endDay}
           onChange={e => patch({ endDay: e.target.value })}/></label>}
         {!v.allDay && <div className="nc-pair">
-          <label>من<input ref={startField} type="time" required value={v.start}
+          <label>{t('من', 'From')}<input ref={startField} type="time" required value={v.start}
             onChange={({ target: { value: start } }) => patch({ start, end: start && start >= v.end ? timeKey(Math.min(minutes(start) + 60, 1439)) : v.end })}/></label>
-          <label>إلى<input type="time" required value={v.end} onChange={e => patch({ end: e.target.value })}/></label>
+          <label>{t('إلى', 'To')}<input type="time" required value={v.end} onChange={e => patch({ end: e.target.value })}/></label>
         </div>}
-        {overlap ? <section className="nc-overlap" aria-label="تعارض المواعيد">
-          <div role="status"><CalendarClock/><span>يتداخل مع <strong dir="auto">{overlap.clashes[0].title}</strong>
+        {overlap ? <section className="nc-overlap" aria-label={t('تعارض المواعيد', 'Scheduling conflict')}>
+          <div role="status"><CalendarClock/><span>{t('يتداخل مع', 'Overlaps with')} <strong dir="auto">{overlap.clashes[0].title}</strong>
             {' '}<bdi>{time(overlap.clashes[0].start)} – {time(overlap.clashes[0].end)}</bdi>
-            {overlap.clashes.length > 1 && ' ومواعيد أخرى'}</span></div>
-          <small>فحص المواعيد الظاهرة في {shortDate.format(asDate(v.day))} فقط. يمكنك الحفظ رغم التداخل.</small>
-          {overlap.alternatives.length > 0 && <div className="nc-free" aria-label="اقتراحات بنفس المدة" role="group">
-            <span>بنفس المدة</span>
+            {overlap.clashes.length > 1 && t(' ومواعيد أخرى', ' and other events')}</span></div>
+          <small>{t('فحص المواعيد الظاهرة في ', 'Only visible events on ')}{shortDate.format(asDate(v.day))}{t(' فقط. يمكنك الحفظ رغم التداخل.', ' were checked. You can still save.')}</small>
+          {overlap.alternatives.length > 0 && <div className="nc-free" aria-label={t('اقتراحات بنفس المدة', 'Alternative times of the same length')} role="group">
+            <span>{t('بنفس المدة', 'Same duration')}</span>
             {overlap.alternatives.map(slot => <button key={slot.start} type="button" onClick={() => chooseSlot(slot)}
-              aria-label={'اختيار من ' + time(slot.start) + ' إلى ' + time(slot.end)}>
+              aria-label={t('اختيار من ', 'Choose ') + time(slot.start) + t(' إلى ', ' to ') + time(slot.end)}>
               <bdi>{time(slot.start)} – {time(slot.end)}</bdi>
             </button>)}
           </div>}
         </section> : previousSlot && <div className="nc-rescheduled" role="status">
-          <Check/><span>تم تغيير الوقت. احفظ لتأكيده.</span>
-          <button type="button" onClick={() => chooseSlot(previousSlot)}><Undo2/>تراجع</button>
+          <Check/><span>{t('تم تغيير الوقت. احفظ لتأكيده.', 'Time changed. Save to confirm.')}</span>
+          <button type="button" onClick={() => chooseSlot(previousSlot)}><Undo2/>{t('تراجع', 'Undo')}</button>
         </div>}
         <div className="nc-pair">
-          <label>التكرار<select value={v.repeat} onChange={e => patch({ repeat: e.target.value as Repeat })}>
+          <label>{t('التكرار', 'Repeat')}<select value={v.repeat} onChange={e => patch({ repeat: e.target.value as Repeat })}>
             {(Object.keys(repeatLabels) as Repeat[]).map(r => <option key={r} value={r}>{repeatLabels[r]}</option>)}
           </select></label>
-          {v.repeat !== 'none' && <label>آخر يوم للتكرار (اختياري)<input type="date" min={v.day} max="9999-12-31"
+          {v.repeat !== 'none' && <label>{t('آخر يوم للتكرار (اختياري)', 'Repeat until (optional)')}<input type="date" min={v.day} max="9999-12-31"
             value={v.until} onChange={e => patch({ until: e.target.value })}/></label>}
         </div>
-        {editing && event.repeat !== 'none' && <small>يسري التعديل أو الحذف على جميع مرات التكرار.</small>}
+        {editing && event.repeat !== 'none' && <small>{t('يسري التعديل أو الحذف على جميع مرات التكرار.', 'Editing or deleting this event affects the entire series.')}</small>}
         <div className="nc-row">
-          <select aria-label="ربط بملاحظة" value={v.noteId} onChange={e => patch({ noteId: e.target.value })}>
-            <option value="">ربط بملاحظة (اختياري)</option>
-            {v.noteId && !linked && <option value={v.noteId}>ملاحظة غير متاحة</option>}
-            {notes.map(n => <option key={n.id} value={n.id}>{n.title || 'بدون عنوان'}</option>)}
+          <select aria-label={t('ربط بملاحظة', 'Link to note')} value={v.noteId} onChange={e => patch({ noteId: e.target.value })}>
+            <option value="">{t('ربط بملاحظة (اختياري)', 'Link to a note (optional)')}</option>
+            {v.noteId && !linked && <option value={v.noteId}>{t('ملاحظة غير متاحة', 'Note unavailable')}</option>}
+            {notes.map(n => <option key={n.id} value={n.id}>{n.title || t('بدون عنوان', 'Untitled')}</option>)}
           </select>
           {linked && !dirty && !reminder && <button type="button" className="nc-button"
-            onClick={() => { close(); openNote(linked.id) }}><Link2/>فتح</button>}
+            onClick={() => { close(); openNote(linked.id) }}><Link2/>{t('فتح', 'Open')}</button>}
         </div>
-        <textarea rows={2} placeholder="تفاصيل أخرى" aria-label="تفاصيل أخرى" value={v.description} onChange={e => patch({ description: e.target.value })}/>
+        <textarea dir="auto" rows={2} placeholder={t('تفاصيل أخرى', 'Additional details')} aria-label={t('تفاصيل أخرى', 'Additional details')} value={v.description} onChange={e => patch({ description: e.target.value })}/>
         <Swatches current={v.color} change={color => patch({ color })} base={group.color}/>
         <label className="nc-check"><input type="checkbox" checked={reminder} onChange={e => { remind(e.target.checked); warn('') }}/>
-          <AlarmClock/>إضافة منبّه مستقل لأقرب موعد{v.allDay && ' في 9 صباحًا'}
+          <AlarmClock/>{t('إضافة منبّه مستقل لأقرب موعد', 'Set a separate alarm for the next occurrence')}{v.allDay && t(' في 9 صباحًا', ' at 9 AM')}
         </label>
         {error && <small role="alert">{error}</small>}
       </div>
       <div className="nc-actions">
         {confirm ? <>
-          <strong>حذف {event.repeat === 'none' ? 'الموعد' : 'السلسلة'}؟</strong>
-          <button className="nc-button nc-danger" type="button" onClick={remove}>تأكيد الحذف</button>
-          <button className="nc-button" type="button" onClick={() => ask(false)}>رجوع</button>
+          <strong>{event.repeat === 'none' ? t('حذف الموعد؟', 'Delete event?') : t('حذف السلسلة؟', 'Delete series?')}</strong>
+          <button className="nc-button nc-danger" type="button" onClick={remove}>{t('تأكيد الحذف', 'Confirm deletion')}</button>
+          <button className="nc-button" type="button" onClick={() => ask(false)}>{t('رجوع', 'Back')}</button>
         </> : <>
-          {editing && <button className="nc-icon nc-danger" type="button" title="حذف الموعد" aria-label="حذف الموعد" onClick={() => ask(true)}><Trash2/></button>}
-          <button className="nc-button" type="button" onClick={close}>إلغاء</button>
-          <button className="nc-button nc-primary" type="submit">حفظ الموعد</button>
+          {editing && <button className="nc-icon nc-danger" type="button" title={t('حذف الموعد', 'Delete event')} aria-label={t('حذف الموعد', 'Delete event')} onClick={() => ask(true)}><Trash2/></button>}
+          <button className="nc-button" type="button" onClick={close}>{t('إلغاء', 'Cancel')}</button>
+          <button className="nc-button nc-primary" type="submit">{t('حفظ الموعد', 'Save event')}</button>
         </>}
       </div>
     </form>
@@ -453,39 +458,43 @@ function EventDialog({ value, onChange, event, close, notes, openNote, addAlarm,
 }
 
 function Settings({ value, onChange, close }: Pick<Props, 'value' | 'onChange'> & { close: () => void }) {
-  const [s, set] = useState(value)
+  const [s, set] = useState(() => ({ ...value, calendars: value.calendars.map(c => ({ ...c, name: calendarName(c) })) }))
   const patch = (delta: Partial<CalendarData>) => set({ ...s, ...delta })
   function toggle(n: number) {
     patch({ days: s.days.includes(n) ? s.days.filter(d => d !== n) : [...s.days, n] })
   }
   function save(e: FormEvent) {
     e.preventDefault()
-    onChange({ ...s, calendars: s.calendars.map(c => ({ ...c, name: c.name.trim() })) })
+    const calendars = s.calendars.map(c => {
+      const original = value.calendars.find(group => group.id === c.id)
+      return { ...c, name: original && calendarName(original) === c.name ? original.name : c.name.trim() }
+    })
+    onChange({ ...s, calendars })
     close()
   }
-  return <Modal title="تخصيص التقويم" close={close}>
+  return <Modal title={t('تخصيص التقويم', 'Customize calendar')} close={close}>
     <form onSubmit={save}>
       <div className="nc-fields">
         <div className="nc-pair">
-          <label>بداية الأسبوع<select value={s.weekStart} onChange={e => patch({ weekStart: Number(e.target.value) })}>
+          <label>{t('بداية الأسبوع', 'Week starts on')}<select value={s.weekStart} onChange={e => patch({ weekStart: Number(e.target.value) })}>
             {week.map((name, i) => <option value={i} key={name}>{name}</option>)}
           </select></label>
-          <label>عرض الوقت<select value={s.clock} onChange={e => patch({ clock: e.target.value as CalendarData['clock'] })}>
-            <option value="12">12 ساعة</option><option value="24">24 ساعة</option>
+          <label>{t('عرض الوقت', 'Time format')}<select value={s.clock} onChange={e => patch({ clock: e.target.value as CalendarData['clock'] })}>
+            <option value="12">{t('12 ساعة', '12-hour')}</option><option value="24">{t('24 ساعة', '24-hour')}</option>
           </select></label>
         </div>
-        <label>الأيام الظاهرة في عرض الشهر والأسبوع</label>
+        <label>{t('الأيام الظاهرة في عرض الشهر والأسبوع', 'Days shown in month and week views')}</label>
         <div className="nc-week-options">{order(s.weekStart).map(n => <button key={n} type="button"
           aria-pressed={s.days.includes(n)} disabled={s.days.length === 1 && s.days.includes(n)}
-          onClick={() => toggle(n)}>{week[n]}</button>)}</div>
-        <label className="nc-check"><input type="checkbox" checked={s.compact} onChange={e => patch({ compact: e.target.checked })}/>عرض مضغوط</label>
-        <label className="nc-check"><input type="checkbox" checked={s.showTimes} onChange={e => patch({ showTimes: e.target.checked })}/>إظهار الوقت في بطاقات المواعيد</label>
-        <label>لون التقويم الرئيسي</label>
+          aria-label={week[n]} title={week[n]} onClick={() => toggle(n)}>{dayLabels[n]}</button>)}</div>
+        <label className="nc-check"><input type="checkbox" checked={s.compact} onChange={e => patch({ compact: e.target.checked })}/>{t('عرض مضغوط', 'Compact view')}</label>
+        <label className="nc-check"><input type="checkbox" checked={s.showTimes} onChange={e => patch({ showTimes: e.target.checked })}/>{t('إظهار الوقت في بطاقات المواعيد', 'Show times on event cards')}</label>
+        <label>{t('لون التقويم الرئيسي', 'Calendar accent color')}</label>
         <Swatches current={s.accent} change={accent => patch({ accent })}/>
-        <div className="nc-divider"><strong>تقويماتي</strong>
+        <div className="nc-divider"><strong>{t('تقويماتي', 'My calendars')}</strong>
           <button type="button" className="nc-link" onClick={() => patch({ calendars: [...s.calendars,
             { id: crypto.randomUUID(), name: '', color: colors[s.calendars.length % colors.length], visible: true }] })}>
-            <Plus/>إضافة تقويم
+            <Plus/>{t('إضافة تقويم', 'Add calendar')}
           </button>
         </div>
         {s.calendars.map(c => {
@@ -493,21 +502,21 @@ function Settings({ value, onChange, close }: Pick<Props, 'value' | 'onChange'> 
           const used = s.events.some(e => e.calendarId === c.id)
           return <div key={c.id} className="nc-row">
             <label className="nc-picker" style={{ backgroundColor: c.color }}>
-              <input type="color" aria-label={'لون ' + c.name} value={c.color} onChange={e => edit({ color: e.target.value })}/>
+              <input type="color" aria-label={t('لون ', 'Color for ') + c.name} value={c.color} onChange={e => edit({ color: e.target.value })}/>
             </label>
-            <input required aria-label="اسم التقويم" pattern={'.*\\S.*'} value={c.name} placeholder="اسم التقويم" onChange={e => edit({ name: e.target.value })}/>
-            <button className="nc-icon" type="button" title={c.visible ? 'إخفاء' : 'إظهار'} aria-label={c.visible ? 'إخفاء' : 'إظهار'}
+            <input dir="auto" required aria-label={t('اسم التقويم', 'Calendar name')} pattern={'.*\\S.*'} value={c.name} placeholder={t('اسم التقويم', 'Calendar name')} onChange={e => edit({ name: e.target.value })}/>
+            <button className="nc-icon" type="button" title={c.visible ? t('إخفاء', 'Hide') : t('إظهار', 'Show')} aria-label={c.visible ? t('إخفاء', 'Hide') : t('إظهار', 'Show')}
               onClick={() => edit({ visible: !c.visible })}>{c.visible ? <Eye/> : <EyeOff/>}</button>
             <button className="nc-icon nc-danger" type="button" disabled={s.calendars.length === 1 || used}
-              title={used ? 'انقل مواعيد التقويم قبل حذفه' : 'حذف التقويم'} aria-label="حذف التقويم"
+              title={used ? t('انقل مواعيد التقويم قبل حذفه', 'Move the events before deleting this calendar') : t('حذف التقويم', 'Delete calendar')} aria-label={t('حذف التقويم', 'Delete calendar')}
               onClick={() => patch({ calendars: s.calendars.filter(g => g.id !== c.id) })}><Trash2/></button>
           </div>
         })}
       </div>
       <div className="nc-actions">
-        <button type="button" className="nc-link" onClick={() => set({ ...defaultCalendar, events: s.events, calendars: s.calendars })}>استعادة المظهر</button>
-        <button type="button" className="nc-button" onClick={close}>إلغاء</button>
-        <button type="submit" className="nc-button nc-primary">حفظ</button>
+        <button type="button" className="nc-link" onClick={() => set({ ...defaultCalendar, events: s.events, calendars: s.calendars })}>{t('استعادة المظهر', 'Reset appearance')}</button>
+        <button type="button" className="nc-button" onClick={close}>{t('إلغاء', 'Cancel')}</button>
+        <button type="submit" className="nc-button nc-primary">{t('حفظ', 'Save')}</button>
       </div>
     </form>
   </Modal>

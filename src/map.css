@@ -105,7 +105,7 @@
 .canvas-menu button {display:flex;align-items:center;gap:10px;min-height:39px;padding:7px 10px;font-size:14px;font-weight:500;border-radius:8px}
 .canvas-menu button:hover:not(:disabled) {color:var(--accent-text,var(--accent));background:var(--soft)}
 .canvas-menu button>svg {width:18px;height:18px;stroke-width:1.8}
-.canvas-menu kbd {margin-right:auto}
+.canvas-menu kbd {margin-inline-start:auto}
 .canvas-menu hr {height:1px;background:var(--line);border:none;margin:4px 6px}
 .layout-menu {grid-template-columns:repeat(4,1fr);gap:4px}
 .layout-menu .icon-btn {width:35px;height:35px}

@@ -14,7 +14,7 @@ import {
   ArrowDown, ArrowUp, Download, FileCode2, Focus, History, Printer, TextCursorInput,
   ChevronDown, Eraser, ExternalLink, FileText, Globe, Highlighter, ImagePlus,
   Italic, Link2, List, ListChecks, ListOrdered, Maximize2, Minimize2, Palette,
-  Redo2, Search, Strikethrough, Trash2, Underline, Undo2, Unlink, X, PanelLeft, ArrowRight,
+  Redo2, Search, Strikethrough, Trash2, Underline, Undo2, Unlink, X, PanelLeft, PanelRight, ArrowLeft, ArrowRight,
 } from 'lucide-react'
 import { download, imageData } from './images'
 import { standaloneDocument, finishPage } from './portable'
@@ -24,6 +24,7 @@ import { snapshot, sameContent, type RevisionBody } from './historyModel'
 import { RevisionPanel } from './RevisionPanel'
 import { InlineMenu } from './InlineMenu'
 import { blockMatches, normalize, textMatches } from './studioModel'
+import { t, english, dir } from './i18n.ts'
 import './editor.css'
 
 type Content = { title: string; html: string; color: string; cover?: string }
@@ -45,10 +46,10 @@ type Props = {
 
 const ink = ['#22263d', '#606475', '#994e25', '#d63852', '#b82d92', '#8a37be', '#5e51ea', '#1262bb', '#077994', '#098355', '#56701b', '#b37000']
 const markers = ['#edeff4', '#dde3ed', '#ffd4af', '#ffb9c1', '#ffc5ed', '#ebcaff', '#dcd3ff', '#badcff', '#b4f2fd', '#b2f3cf', '#dbf7ae', '#ffe995']
-const blocks = ['نص عادي', 'عنوان رئيسي', 'عنوان فرعي', 'عنوان صغير']
+const blocks = [t('نص عادي', 'Normal text'), t('عنوان رئيسي', 'Heading 1'), t('عنوان فرعي', 'Heading 2'), t('عنوان صغير', 'Heading 3')]
 const alignments = [
-  ['right', 'يمين', AlignRight], ['center', 'وسط', AlignCenter],
-  ['left', 'يسار', AlignLeft], ['justify', 'ضبط', AlignJustify],
+  ['right', t('يمين', 'Right'), AlignRight], ['center', t('وسط', 'Center'), AlignCenter],
+  ['left', t('يسار', 'Left'), AlignLeft], ['justify', t('ضبط', 'Justify'), AlignJustify],
 ] as const
 
 function webUrl(value: string) {
@@ -97,7 +98,7 @@ async function standaloneHtml(note: Content) {
     'li[data-checked]{display:flex;gap:10px}li p{margin:0}li[data-checked="true"]>div>p{text-decoration:line-through;opacity:.65}' +
     'blockquote{margin-inline:0;border-inline-start:4px solid #7466e5;padding-inline-start:1em}pre{white-space:pre-wrap;direction:ltr}' +
     'article{white-space:pre-wrap}@media print{body{padding:0}img,li{break-inside:avoid}}'
-  const doc = standaloneDocument(note.title.trim() || 'بدون عنوان', css)
+  const doc = standaloneDocument(note.title.trim() || t('بدون عنوان', 'Untitled'), css)
   const article = doc.createElement('article')
   article.innerHTML = clean(note.html)
   article.querySelectorAll('input').forEach(box => { box.disabled = true })
@@ -119,7 +120,7 @@ async function standaloneHtml(note: Content) {
 }
 
 function plainNote(editor: RichEditor, title: string) {
-  const lines = [title.trim() || 'بدون عنوان', '']
+  const lines = [title.trim() || t('بدون عنوان', 'Untitled'), '']
   editor.state.doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
     const parent = editor.state.doc.resolve(pos).parent
@@ -157,7 +158,7 @@ const extensions = [
   Highlight.configure({ multicolor: true }),
   TextAlign.configure({ types: ['heading', 'paragraph'] }),
   TaskList, TaskItem.configure({
-    nested: true, a11y: { checkboxLabel: node => node.textContent || 'مهمة جديدة' },
+    nested: true, a11y: { checkboxLabel: node => node.textContent || t('مهمة جديدة', 'New task') },
   }),
   localImage.configure({
     allowBase64: true,
@@ -175,8 +176,16 @@ type ToolProps = {
   anchor?: string
 }
 
+const shortcut: Record<string, string> = {
+  [t('عريض', 'Bold')]: 'Ctrl+B',
+  [t('مائل', 'Italic')]: 'Ctrl+I',
+  [t('تسطير', 'Underline')]: 'Ctrl+U',
+  [t('تراجع', 'Undo')]: 'Ctrl+Z',
+  [t('إعادة', 'Redo')]: 'Ctrl+Y',
+  [t('إغلاق', 'Close')]: 'Esc'
+}
+
 function Tool({ title, action, active, disabled, children, anchor }: ToolProps) {
-  const shortcut: Record<string, string> = { 'عريض': 'Ctrl+B', 'مائل': 'Ctrl+I', 'تسطير': 'Ctrl+U', 'تراجع': 'Ctrl+Z', 'إعادة': 'Ctrl+Y', 'إغلاق': 'Esc' }
   return <button type="button" className="ne-tool" title={shortcut[title] ? title + ' (' + shortcut[title] + ')' : title} aria-label={title}
     data-ne-menu={anchor} disabled={disabled} aria-pressed={active}
     onMouseDown={event => event.preventDefault()} onClick={action}>{children}</button>
@@ -199,16 +208,16 @@ function Colors({ colors, value, change, reset }: {
   return <>
     <div className="ne-swatches" style={{ gridTemplateColumns: colors.length === 8 ? 'repeat(4, 1fr)' : undefined }}>
       {colors.map(color => <button key={color} type="button"
-        style={{ backgroundColor: color }} aria-label={`لون ${color}`} title={color}
+        style={{ backgroundColor: color }} aria-label={t('لون', 'Color') + ' ' + color} title={color}
         aria-pressed={color.toLowerCase() === value?.toLowerCase()}
         onClick={() => change(color)} />)}
     </div>
     <div className="ne-row">
       <label className="ne-custom">
-        <Palette /> مخصّص
-        <input ref={picker} type="color" aria-label="لون مخصّص" defaultValue={value?.startsWith('#') ? value : colors[0]} />
+        <Palette /> {t('مخصّص', 'Custom')}
+        <input ref={picker} type="color" aria-label={t('لون مخصّص', 'Custom color')} defaultValue={value?.startsWith('#') ? value : colors[0]} />
       </label>
-      <button type="button" onClick={reset}><Eraser /> إزالة</button>
+      <button type="button" onClick={reset}><Eraser /> {t('إزالة', 'Remove')}</button>
     </div>
   </>
 }
@@ -248,30 +257,30 @@ function LinkMenu({ editor, notes, openNote, close }: {
         if (target) openNote(target.id)
         else if (webUrl(current)) window.open(current, '_blank', 'noopener,noreferrer')
         close()
-      }}><ExternalLink /> {target ? 'فتح الملاحظة' : internalLink(current) ? 'ملاحظة مفقودة' : 'فتح الموقع'}</button>
+      }}><ExternalLink /> {target ? t('فتح الملاحظة', 'Open note') : internalLink(current) ? t('ملاحظة مفقودة', 'Missing note') : t('فتح الموقع', 'Open website')}</button>
       <button type="button" onClick={() => {
         editor.chain().focus().extendMarkRange('link').unsetLink().run()
         close()
-      }}><Unlink /> فك الربط</button>
+      }}><Unlink /> {t('فك الربط', 'Unlink')}</button>
     </div>}
     <div className="ne-tabs">
-      <button type="button" aria-pressed={tab === 'note'} onClick={() => setTab('note')}><FileText /> ملاحظة</button>
-      <button type="button" aria-pressed={tab === 'url'} onClick={() => setTab('url')}><Globe /> موقع</button>
+      <button type="button" aria-pressed={tab === 'note'} onClick={() => setTab('note')}><FileText /> {t('ملاحظة', 'Note')}</button>
+      <button type="button" aria-pressed={tab === 'url'} onClick={() => setTab('url')}><Globe /> {t('موقع', 'Website')}</button>
     </div>
     {tab === 'note' ? <>
       <label className="ne-search">
         <Search />
         <input autoFocus value={search} onChange={event => setSearch(event.target.value)}
-          placeholder="ابحث عن ملاحظة" aria-label="ابحث عن ملاحظة" />
+          dir="auto" placeholder={t('ابحث عن ملاحظة', 'Search notes')} aria-label={t('ابحث عن ملاحظة', 'Search notes')} />
       </label>
       <div className="ne-options">
         {filtered.map(item => {
-          const text = item.title || 'بدون عنوان'
+          const text = item.title || t('بدون عنوان', 'Untitled')
           return <button type="button" key={item.id} onClick={() => apply(`#note-${item.id}`, text)}>
-            <FileText /><span>{text}</span>{item.id === target?.id && <Check />}
+            <FileText /><span dir="auto">{text}</span>{item.id === target?.id && <Check />}
           </button>
         })}
-        {!filtered.length && <p>{notes.length ? 'لم نجد ملاحظة بهذا الاسم' : 'أنشئ ملاحظة أخرى للربط بها'}</p>}
+        {!filtered.length && <p>{notes.length ? t('لم نجد ملاحظة بهذا الاسم', 'No notes match your search.') : t('أنشئ ملاحظة أخرى للربط بها', 'Create another note to link to it.')}</p>}
       </div>
     </> : <form onSubmit={event => {
       event.preventDefault()
@@ -280,10 +289,10 @@ function LinkMenu({ editor, notes, openNote, close }: {
       if (!webUrl(href)) return setInvalid(true)
       apply(href, value)
     }}>
-      <input type="text" autoFocus dir="ltr" placeholder="https://example.com" aria-label="عنوان الموقع"
+      <input type="text" autoFocus dir="ltr" placeholder="https://example.com" aria-label={t('عنوان الموقع', 'Website address')}
         value={url} onChange={event => { setUrl(event.target.value); setInvalid(false) }} />
-      {invalid && <p role="alert">اكتب رابط موقع يبدأ بـ https:// أو http://</p>}
-      <button type="submit" className="ne-primary"><Link2 /> تطبيق الرابط</button>
+      {invalid && <p role="alert">{t('اكتب رابط موقع يبدأ بـ https:// أو http://', 'Enter a valid HTTP or HTTPS address.')}</p>}
+      <button type="submit" className="ne-primary"><Link2 /> {t('تطبيق الرابط', 'Apply link')}</button>
     </form>}
   </>
 }
@@ -299,7 +308,7 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
       checkpoint.current = now
       if (note.title || note.cover || (note.html && note.html !== '<p></p>')) {
         void remember(note.id, snapshot(note), 'edit').catch(() => {
-          setError('تعذّر حفظ نسخة في السجل. راجع مساحة التخزين.')
+          setError(t('تعذّر حفظ نسخة في السجل. راجع مساحة التخزين.', 'Could not save a version. Check your available storage.'))
         })
       }
     }
@@ -326,9 +335,11 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
     // Mount after React commits the lazy editor. A suspended render may already
     // have disposed an eagerly created TipTap instance before effects run.
     immediatelyRender: false,
+    // Retain indentation and repeated spaces when stored HTML is reopened.
+    parseOptions: { preserveWhitespace: 'full' },
     extensions, content: note.html, shouldRerenderOnTransaction: true,
     editorProps: {
-      attributes: { class: 'rich-text', dir: 'rtl', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'محتوى الملاحظة' },
+      attributes: { class: 'rich-text', dir, role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('محتوى الملاحظة', 'Note content') },
       handlePaste: (_view, event) => {
         const files = Array.from(event.clipboardData?.files ?? []).filter(file => file.type.startsWith('image/'))
         if (!files.length) return false
@@ -409,7 +420,7 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
         else editor.chain().focus().setImage({ src, alt: file.name }).run()
       }
     } catch {
-      setError('تعذّر إدراج الصورة. اختر صورة صالحة أصغر من 30 ميجابايت.')
+      setError(t('تعذّر إدراج الصورة. اختر صورة صالحة أصغر من 30 ميجابايت.', 'Could not insert the image. Choose a valid image under 30 MB.'))
     }
   }
 
@@ -422,11 +433,11 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
         : await standaloneHtml({ ...note, html: editor.getHTML() })
       const blob = new Blob([content], { type: format === 'txt' ? 'text/plain;charset=utf-8' : 'text/html;charset=utf-8' })
       const url = URL.createObjectURL(blob)
-      const name = note.title.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 100) || 'ملاحظة'
+      const name = note.title.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 100) || t('ملاحظة', 'Note')
       download(url, name + '.' + format)
       window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
     } catch {
-      setError('تعذّر تصدير الملف. حاول مرة أخرى.')
+      setError(t('تعذّر تصدير الملف. حاول مرة أخرى.', 'Could not export the file. Try again.'))
     }
   }
   function printNote() {
@@ -512,7 +523,7 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
   const color = editor.getAttributes('textStyle').color
   const marker = editor.getAttributes('highlight').color
   const isEmpty = editor.isEmpty && editor.state.doc.childCount === 1
-  const align = alignments.find(([key]) => editor.isActive({ textAlign: key })) ?? alignments[0]
+  const align = alignments.find(([key]) => editor.isActive({ textAlign: key })) ?? alignments[english ? 2 : 0]
   const AlignIcon = align[2]
   const menuWidth = menu?.name === 'link' ? 314 : 239
   const popupStyle = menu && {
@@ -525,90 +536,90 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
     editor?.commands.focus()
   }
 
-  return <><div className="ne-overlay" dir="rtl" onKeyDown={keydown} onMouseDown={event => {
+  return <><div className="ne-overlay" dir={dir} onKeyDown={keydown} onMouseDown={event => {
     if (event.target === event.currentTarget) onClose()
     else if (!(event.target as Element).closest('.ne-popup, [data-ne-menu]')) closeMenu()
   }}>
-    <div ref={dialog} className={`ne-dialog${expanded || focused ? ' ne-full' : ''}${focused ? ' ne-focused' : ''}${context&&!focused?' ns-with-side':''}`} role="dialog" aria-modal="true" aria-label="تعديل الملاحظة">
+    <div ref={dialog} className={`ne-dialog${expanded || focused ? ' ne-full' : ''}${focused ? ' ne-focused' : ''}${context&&!focused?' ns-with-side':''}`} role="dialog" aria-modal="true" aria-label={t('تعديل الملاحظة', 'Edit note')}>
       <header className="ne-top">
-        {focused ? <button type="button" data-ne-focus className="ne-exit-focus" onClick={toggleFocus}><Focus/> إنهاء التركيز <kbd>Esc</kbd></button> : <>
-          {back&&<Tool title="رجوع للملاحظة السابقة" action={back}><ArrowRight/></Tool>}
-          <Tool title="لون الملاحظة" action={popup('paper')} active={menu?.name === 'paper'} anchor="paper">
-            <i className="ne-paper" style={{ backgroundColor: note.color }} /><span>اللون</span><ChevronDown />
+        {focused ? <button type="button" data-ne-focus className="ne-exit-focus" onClick={toggleFocus}><Focus/> {t('إنهاء التركيز', 'Exit focus')} <kbd>Esc</kbd></button> : <>
+          {back&&<Tool title={t('رجوع للملاحظة السابقة', 'Back to previous note')} action={back}>{english ? <ArrowLeft/> : <ArrowRight/>}</Tool>}
+          <Tool title={t('لون الملاحظة', 'Note color')} action={popup('paper')} active={menu?.name === 'paper'} anchor="paper">
+            <i className="ne-paper" style={{ backgroundColor: note.color }} /><span>{t('اللون', 'Color')}</span><ChevronDown />
           </Tool>
-          <Tool title={note.cover ? 'تغيير الغلاف' : 'إضافة غلاف'} action={() => pickCover.current?.click()}>
-            <ImagePlus /><span>{note.cover ? 'تغيير الغلاف' : 'إضافة غلاف'}</span>
+          <Tool title={note.cover ? t('تغيير الغلاف', 'Change cover') : t('إضافة غلاف', 'Add cover')} action={() => pickCover.current?.click()}>
+            <ImagePlus /><span>{note.cover ? t('تغيير الغلاف', 'Change cover') : t('إضافة غلاف', 'Add cover')}</span>
           </Tool>
-          <Tool title="إضافة منبّه" action={() => addAlarm(note.title)}><AlarmClockPlus /><span>منبّه</span></Tool>
+          <Tool title={t('إضافة منبّه', 'Add alarm')} action={() => addAlarm(note.title)}><AlarmClockPlus /><span>{t('منبّه', 'Alarm')}</span></Tool>
         </>}
         <div className="ne-grow" />
         <span ref={timerSlot} className="ns-editor-timer"/>
-        <Tool title="بحث في الملاحظة (Ctrl+F)" active={query !== null} action={query === null ? startFind : stopFind}><Search /><span>بحث</span></Tool>
-        <Tool title="تصدير الملاحظة" action={popup('export')} active={menu?.name === 'export'} anchor="export">
-          <Download /><span>تصدير</span><ChevronDown/>
+        <Tool title={t('بحث في الملاحظة (Ctrl+F)', 'Find in note (Ctrl+F)')} active={query !== null} action={query === null ? startFind : stopFind}><Search /><span>{t('بحث', 'Find')}</span></Tool>
+        <Tool title={t('تصدير الملاحظة', 'Export note')} action={popup('export')} active={menu?.name === 'export'} anchor="export">
+          <Download /><span>{t('تصدير', 'Export')}</span><ChevronDown/>
         </Tool>
         {!focused && <>
-          <Tool title="وضع التركيز (F8)" action={toggleFocus}><Focus/><span>تركيز</span></Tool>
-          <Tool title="الروابط والمواعيد" active={context} action={()=>{
+          <Tool title={t('وضع التركيز (F8)', 'Focus mode (F8)')} action={toggleFocus}><Focus/><span>{t('تركيز', 'Focus')}</span></Tool>
+          <Tool title={t('الروابط والمواعيد', 'Links and events')} active={context} action={()=>{
             setContext(!context)
             localStorage.setItem('nasaq-context',context?'closed':'open')
-          }}><PanelLeft/><span>الروابط{count?' · '+count:''}</span></Tool>
+          }}>{english ? <PanelRight/> : <PanelLeft/>}<span>{t('الروابط', 'Links')}{count?' · '+count:''}</span></Tool>
           <i className="ne-divider"/>
-          <Tool title={expanded ? 'تصغير' : 'ملء الشاشة'} action={() => setExpanded(!expanded)}>{expanded ? <Minimize2 /> : <Maximize2 />}</Tool>
+          <Tool title={expanded ? t('تصغير', 'Exit full screen') : t('ملء الشاشة', 'Full screen')} action={() => setExpanded(!expanded)}>{expanded ? <Minimize2 className="ne-resize" /> : <Maximize2 className="ne-resize" />}</Tool>
         </>}
-        <Tool title="إغلاق" action={onClose}><X /></Tool>
+        <Tool title={t('إغلاق', 'Close')} action={onClose}><X /></Tool>
       </header>
-      {!focused && <div className="ne-bar" role="group" aria-label="تنسيق النص">
-        <Tool title="تراجع" action={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()}><Undo2 /></Tool>
-        <Tool title="إعادة" action={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()}><Redo2 /></Tool>
+      {!focused && <div className="ne-bar" role="group" aria-label={t('تنسيق النص', 'Text formatting')}>
+        <Tool title={t('تراجع', 'Undo')} action={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()}><Undo2 /></Tool>
+        <Tool title={t('إعادة', 'Redo')} action={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()}><Redo2 /></Tool>
         <i />
-        <Tool title="نمط النص وحجمه" action={popup('type')} active={menu?.name === 'type'} anchor="type">
+        <Tool title={t('نمط النص وحجمه', 'Text style and size')} action={popup('type')} active={menu?.name === 'type'} anchor="type">
           {fontSize ? parseInt(fontSize, 10) : blocks[level]} <ChevronDown />
         </Tool>
         <i />
-        <Tool title="عريض" action={() => editor.chain().focus().toggleBold().run()} active={editor.isActive('bold')}><Bold /></Tool>
-        <Tool title="مائل" action={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive('italic')}><Italic /></Tool>
-        <Tool title="تسطير" action={() => editor.chain().focus().toggleUnderline().run()} active={editor.isActive('underline')}><Underline /></Tool>
-        <Tool title="شطب" action={() => editor.chain().focus().toggleStrike().run()} active={editor.isActive('strike')}><Strikethrough /></Tool>
-        <Tool title="لون النص" action={popup('ink')} active={menu?.name === 'ink'} anchor="ink">
+        <Tool title={t('عريض', 'Bold')} action={() => editor.chain().focus().toggleBold().run()} active={editor.isActive('bold')}><Bold /></Tool>
+        <Tool title={t('مائل', 'Italic')} action={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive('italic')}><Italic /></Tool>
+        <Tool title={t('تسطير', 'Underline')} action={() => editor.chain().focus().toggleUnderline().run()} active={editor.isActive('underline')}><Underline /></Tool>
+        <Tool title={t('شطب', 'Strikethrough')} action={() => editor.chain().focus().toggleStrike().run()} active={editor.isActive('strike')}><Strikethrough /></Tool>
+        <Tool title={t('لون النص', 'Text color')} action={popup('ink')} active={menu?.name === 'ink'} anchor="ink">
           <b className="ne-letter" style={{ borderColor: color || '#e34e62' }}>A</b>
         </Tool>
-        <Tool title="تمييز النص" action={popup('highlight')} active={menu?.name === 'highlight'} anchor="highlight">
+        <Tool title={t('تمييز النص', 'Highlight text')} action={popup('highlight')} active={menu?.name === 'highlight'} anchor="highlight">
           <Highlighter style={{ borderColor: marker || '#ffde68' }} />
         </Tool>
         <i />
-        <Tool title="محاذاة" action={popup('align')} active={menu?.name === 'align'} anchor="align"><AlignIcon /></Tool>
-        <Tool title="قائمة نقطية" action={() => editor.chain().focus().toggleBulletList().run()} active={editor.isActive('bulletList')}><List /></Tool>
-        <Tool title="قائمة مرقّمة" action={() => editor.chain().focus().toggleOrderedList().run()} active={editor.isActive('orderedList')}><ListOrdered /></Tool>
-        <Tool title="قائمة مهام" action={() => editor.chain().focus().toggleTaskList().run()} active={editor.isActive('taskList')}><ListChecks /></Tool>
+        <Tool title={t('محاذاة', 'Alignment')} action={popup('align')} active={menu?.name === 'align'} anchor="align"><AlignIcon /></Tool>
+        <Tool title={t('قائمة نقطية', 'Bulleted list')} action={() => editor.chain().focus().toggleBulletList().run()} active={editor.isActive('bulletList')}><List /></Tool>
+        <Tool title={t('قائمة مرقّمة', 'Numbered list')} action={() => editor.chain().focus().toggleOrderedList().run()} active={editor.isActive('orderedList')}><ListOrdered /></Tool>
+        <Tool title={t('قائمة مهام', 'Task list')} action={() => editor.chain().focus().toggleTaskList().run()} active={editor.isActive('taskList')}><ListChecks /></Tool>
         <i />
-        <Tool title="رابط لملاحظة أو موقع (Ctrl+K)" action={popup('link')} active={menu?.name === 'link' || editor.isActive('link')} anchor="link"><Link2 /></Tool>
-        <Tool title="إدراج صورة" action={() => pickImage.current?.click()}><ImagePlus /></Tool>
-        <Tool title="إزالة التنسيق" action={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}><Eraser /></Tool>
+        <Tool title={t('رابط لملاحظة أو موقع (Ctrl+K)', 'Link to a note or website (Ctrl+K)')} action={popup('link')} active={menu?.name === 'link' || editor.isActive('link')} anchor="link"><Link2 /></Tool>
+        <Tool title={t('إدراج صورة', 'Insert image')} action={() => pickImage.current?.click()}><ImagePlus /></Tool>
+        <Tool title={t('إزالة التنسيق', 'Clear formatting')} action={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}><Eraser /></Tool>
       </div>}
-      {query !== null && <div className="ne-find" role="search" aria-label="بحث في الملاحظة">
+      {query !== null && <div className="ne-find" role="search" aria-label={t('بحث في الملاحظة', 'Find in note')}>
         <label className="ne-search"><Search/>
-          <input ref={findField} autoFocus dir="auto" value={query} aria-label="ابحث في هذه الملاحظة" placeholder="ابحث في هذه الملاحظة…"
+          <input ref={findField} autoFocus dir="auto" value={query} aria-label={t('ابحث في هذه الملاحظة', 'Find in this note')} placeholder={t('ابحث في هذه الملاحظة…', 'Find in this note…')}
             onChange={event => { setQuery(event.target.value); setCursor(0) }}/>
-          <output aria-live="polite">{query.trim() && (hits.length ? <bdi dir="ltr">{activeIndex + 1} / {hits.length}</bdi> : 'لا نتائج')}</output>
+          <output aria-live="polite">{query.trim() && (hits.length ? <bdi dir="ltr">{activeIndex + 1} / {hits.length}</bdi> : t('لا نتائج', 'No matches'))}</output>
         </label>
-        <Tool title="النتيجة السابقة (Shift+Enter)" action={() => advance(true)} disabled={!hits.length}><ArrowUp/></Tool>
-        <Tool title="النتيجة التالية (Enter)" action={() => advance(false)} disabled={!hits.length}><ArrowDown/></Tool>
-        <Tool title="إغلاق البحث" action={stopFind}><X/></Tool>
+        <Tool title={t('النتيجة السابقة (Shift+Enter)', 'Previous match (Shift+Enter)')} action={() => advance(true)} disabled={!hits.length}><ArrowUp/></Tool>
+        <Tool title={t('النتيجة التالية (Enter)', 'Next match (Enter)')} action={() => advance(false)} disabled={!hits.length}><ArrowDown/></Tool>
+        <Tool title={t('إغلاق البحث', 'Close search')} action={stopFind}><X/></Tool>
       </div>}
       {menu && <div className="ne-popup" style={popupStyle ?? undefined}>
         {menu.name === 'export' && <div className="ne-options">
-          <button type="button" onClick={() => void saveCopy('html')}><FileCode2/><span>صفحة بالصور والتنسيق</span><small>HTML</small></button>
-          <button type="button" onClick={() => void saveCopy('txt')}><FileText/><span>نص فقط</span><small>TXT</small></button>
-          <button type="button" onClick={printNote}><Printer/><span>طباعة الملاحظة</span><kbd dir="ltr">Ctrl P</kbd></button>
+          <button type="button" onClick={() => void saveCopy('html')}><FileCode2/><span>{t('صفحة بالصور والتنسيق', 'Page with images')}</span><small>HTML</small></button>
+          <button type="button" onClick={() => void saveCopy('txt')}><FileText/><span>{t('نص فقط', 'Plain text')}</span><small>TXT</small></button>
+          <button type="button" onClick={printNote}><Printer/><span>{t('طباعة الملاحظة', 'Print note')}</span><kbd dir="ltr">Ctrl P</kbd></button>
         </div>}
-        {menu.name === 'paper' && <><strong>لون الملاحظة</strong>
+        {menu.name === 'paper' && <><strong>{t('لون الملاحظة', 'Note color')}</strong>
           <Colors colors={palette} value={note.color} change={setPaper} reset={() => setPaper(palette[0])} /></>}
-        {menu.name === 'ink' && <><strong>لون النص</strong>
+        {menu.name === 'ink' && <><strong>{t('لون النص', 'Text color')}</strong>
           <Colors colors={ink} value={color}
             change={value => { editor.chain().focus().setColor(value).run(); closeMenu() }}
             reset={() => { editor.chain().focus().unsetColor().run(); closeMenu() }} /></>}
-        {menu.name === 'highlight' && <><strong>لون التمييز</strong>
+        {menu.name === 'highlight' && <><strong>{t('لون التمييز', 'Highlight color')}</strong>
           <Colors colors={markers} value={marker}
             change={value => { editor.chain().focus().setHighlight({ color: value }).run(); closeMenu() }}
             reset={() => { editor.chain().focus().unsetHighlight().run(); closeMenu() }} /></>}
@@ -629,7 +640,7 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
             <span style={{ fontWeight: index ? 650 : 400, fontSize: [14, 20, 17, 15][index] }}>{label}</span>
             {index === level && <Check />}
           </button>)}</div>
-          <strong>حجم الخط</strong>
+          <strong>{t('حجم الخط', 'Font size')}</strong>
           <div className="ne-sizes" dir="ltr">{[12, 14, 16, 18, 20, 24, 28, 32, 40, 48].map(size =>
             <button type="button" key={size} aria-pressed={fontSize === `${size}px`} onClick={() => {
               editor.chain().focus().setFontSize(`${size}px`).run()
@@ -644,12 +655,12 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
       <div className="ns-page-row">
       <div className="ne-scroll" style={{ '--paper': note.color } as CSSProperties}>
         {note.cover && <div className="ne-cover">
-          <img src={note.cover} alt="غلاف الملاحظة" />
-          {!focused && <Tool title="إزالة الغلاف" action={() => onChange({ cover: undefined })}><Trash2 /></Tool>}
+          <img src={note.cover} alt={t('غلاف الملاحظة', 'Note cover')} />
+          {!focused && <Tool title={t('إزالة الغلاف', 'Remove cover')} action={() => onChange({ cover: undefined })}><Trash2 /></Tool>}
         </div>}
         <div className="ne-content">
-          <h1 dir="auto" className="ne-print-title">{note.title || 'بدون عنوان'}</h1>
-          <input ref={title} className={activeHit?.title ? 'ne-title ne-title-match' : 'ne-title'} aria-label="عنوان الملاحظة" placeholder="عنوان الملاحظة"
+          <h1 dir="auto" className="ne-print-title">{note.title || t('بدون عنوان', 'Untitled')}</h1>
+          <input ref={title} className={activeHit?.title ? 'ne-title ne-title-match' : 'ne-title'} aria-label={t('عنوان الملاحظة', 'Note title')} placeholder={t('عنوان الملاحظة', 'Note title')}
             value={note.title} dir="auto" onChange={event => onChange({ title: event.target.value })}
             onKeyDown={event => {
               if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
@@ -675,12 +686,12 @@ export default function Editor({ note, initialFind, notes, onChange: change, res
       </div>
       {(!focused || error) && <footer className="ne-bottom">
         {error ? <span role="alert">{error}</span> : <div className="ne-stats">
-          <span><TextCursorInput/>عدد الكلمات {stats.words}</span>
-          {stats.tasks > 0 && <span><ListChecks/>المهام المكتملة <bdi dir="ltr">{stats.checked} / {stats.tasks}</bdi></span>}
+          <span><TextCursorInput/>{t('عدد الكلمات', 'Words')} {stats.words}</span>
+          {stats.tasks > 0 && <span><ListChecks/>{t('المهام المكتملة', 'Tasks done')} <bdi dir="ltr">{stats.checked} / {stats.tasks}</bdi></span>}
         </div>}
         <div className="ns-note-actions">
-          <Tool title="سجلّ الملاحظة" action={() => {closeMenu();showRevisions(true)}}><History/><span>السجلّ</span></Tool>
-          <button type="button" className="ne-primary" onClick={onClose}><Check /> تم</button>
+          <Tool title={t('سجلّ الملاحظة', 'Note history')} action={() => {closeMenu();showRevisions(true)}}><History/><span>{t('السجلّ', 'History')}</span></Tool>
+          <button type="button" className="ne-primary" onClick={onClose}><Check /> {t('تم', 'Done')}</button>
         </div>
       </footer>}
       {[pickImage, pickCover].map((ref, index) => <input type="file" key={index} ref={ref} hidden

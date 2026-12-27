@@ -1,3 +1,4 @@
+import {t,dir} from './i18n.ts'
 import {useMemo,useState} from 'react'
 import {Check,Columns3,LockKeyhole,Network} from 'lucide-react'
 import {BoardSketch} from './BoardSketch'
@@ -12,32 +13,32 @@ export function ArrangeDialog({board,close,apply}:{board:Board,close:()=>void,ap
   const [onlySelected,restrict]=useState(selected>=2)
   const [spacious,spread]=useState(false)
   const [before,compare]=useState(false)
-  const plan=useMemo(()=>arrange(board,pattern,onlySelected,spacious),[board,pattern,onlySelected,spacious])
+  const plan=useMemo(()=>arrange(board,pattern,onlySelected,spacious,dir),[board,pattern,onlySelected,spacious])
   const current=plan.linked?pattern:'grid'
-  return <Modal title="ترتيب الخريطة" close={close} wide>
+  return <Modal title={t('ترتيب الخريطة','Arrange map')} close={close} wide>
     <div className="ns-arrange">
       <div className="ns-arrange-view">
         <div className="ns-filters">
-          <button aria-pressed={before} onClick={()=>compare(true)}>قبل</button>
-          <button aria-pressed={!before} onClick={()=>compare(false)}>بعد الترتيب</button>
+          <button aria-pressed={before} onClick={()=>compare(true)}>{t('قبل','Before')}</button>
+          <button aria-pressed={!before} onClick={()=>compare(false)}>{t('بعد الترتيب','After')}</button>
         </div>
         <BoardSketch board={before?board:plan.board}/>
       </div>
       <div className="ns-arrange-actions">
         <div>
           <button aria-pressed={current==='branches'} disabled={!plan.linked} onClick={()=>{choose('branches');compare(false)}}>
-            <Network/><span>حسب الروابط<small>{plan.linked?'وزّع البطاقات حول الفكرة الرئيسية':'اربط ملاحظتين لفتح هذا النمط'}</small></span></button>
+            <Network/><span>{t('حسب الروابط','By connections')}<small>{plan.linked?t('وزّع البطاقات حول الفكرة الرئيسية','Group cards around the central idea'):t('اربط ملاحظتين لفتح هذا النمط','Connect two notes to use this layout')}</small></span></button>
           <button aria-pressed={current==='grid'} onClick={()=>{choose('grid');compare(false)}}>
-            <Columns3/><span>شبكة<small>صفوف مرتّبة من اليمين لليسار</small></span></button>
+            <Columns3/><span>{t('شبكة','Grid')}<small>{t('صفوف مرتّبة من اليمين لليسار','Rows from left to right')}</small></span></button>
         </div>
-        <label><input type="checkbox" checked={spacious} onChange={e=>{spread(e.target.checked);compare(false)}}/>مسافات أوسع</label>
-        {selected>=2&&<label><input type="checkbox" checked={onlySelected} onChange={e=>{restrict(e.target.checked);compare(false)}}/>التحديد فقط ({selected})</label>}
-        <p><LockKeyhole/>{plan.count<2?'أضف بطاقتين غير مثبّتتين على الأقل.':'تتحرّك الملاحظات والصور فقط. تبقى العناصر المثبّتة والرسومات في أماكنها.'}</p>
+        <label><input type="checkbox" checked={spacious} onChange={e=>{spread(e.target.checked);compare(false)}}/>{t('مسافات أوسع','Extra spacing')}</label>
+        {selected>=2&&<label><input type="checkbox" checked={onlySelected} onChange={e=>{restrict(e.target.checked);compare(false)}}/>{t('التحديد فقط','Selected only')} ({selected})</label>}
+        <p><LockKeyhole/>{plan.count<2?t('أضف بطاقتين غير مثبّتتين على الأقل.','Add at least two unlocked cards.'):t('تتحرّك الملاحظات والصور فقط. تبقى العناصر المثبّتة والرسومات في أماكنها.','Only notes and photos move. Locked items and drawings stay in place.')}</p>
       </div>
       <footer>
-        <span>يمكن التراجع بخطوة واحدة <kbd dir="ltr">Ctrl Z</kbd></span>
-        <button className="secondary" onClick={close}>إلغاء</button>
-        <button className="primary" disabled={plan.count<2} onClick={()=>apply(plan.board)}><Check/>تطبيق الترتيب</button>
+        <span>{t('يمكن التراجع بخطوة واحدة','Undo with')} <kbd dir="ltr">Ctrl Z</kbd></span>
+        <button className="secondary" onClick={close}>{t('إلغاء','Cancel')}</button>
+        <button className="primary" disabled={plan.count<2} onClick={()=>apply(plan.board)}><Check/>{t('تطبيق الترتيب','Apply layout')}</button>
       </footer>
     </div>
   </Modal>

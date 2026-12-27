@@ -40,7 +40,7 @@
 .ns-route h3 {color:#c1c4da;font-size:14px;font-weight:500;margin-block:25px 12px;gap:9px}
 .ns-route h3 svg {width:16px;height:16px}
 .ns-route>div:last-child {min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#3b3f53 transparent;flex:1;padding-bottom:24px}
-.ns-route>div>button {width:100%;text-align:right;padding:12px;font-weight:500;gap:13px;color:#dedfeb;border:1px solid transparent;margin-bottom:5px}
+.ns-route>div>button {width:100%;text-align:start;padding:12px;font-weight:500;gap:13px;color:#dedfeb;border:1px solid transparent;margin-bottom:5px}
 .ns-route button bdi {flex:1}
 .ns-route button span {color:#9296ad;font-size:13px;font-variant-numeric:tabular-nums}
 .ns-route button[aria-current=step] {background:#2d2b4c;color:#fff;border-color:#4d4980}
@@ -84,7 +84,7 @@
   .ns-tour button.ns-share span{display:none}
   .ns-route{display:none}
   .ns-tour>header {height:58px;gap:7px;padding-inline:10px}
-  .ns-tour>header .icon-btn:first-of-type,.ns-tour>header .icon-btn[title$="الفهرس"]{display:none}
+  .ns-tour>header .ns-toggle-outline{display:none}
   .ns-tour-space{padding:13px 14px 0}
   .ns-slide-wrapper>footer {min-height:60px}
   .ns-tour-pages{gap:4px}

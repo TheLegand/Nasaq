@@ -1,3 +1,4 @@
+import {t,english,dir} from './i18n.ts'
 import {useEffect,useMemo,useRef,useState,type CSSProperties,type KeyboardEvent} from 'react'
 import {ArrowLeft,ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, List, Maximize2, Minimize2, MonitorPlay, Pencil, X} from 'lucide-react'
 import {BoardSketch} from './BoardSketch'
@@ -40,34 +41,34 @@ export function Tour({board,start,close,open}:{board:Board,start?:string,close:(
       e.preventDefault()
       if(e.key==='Home')select(0)
       else if(e.key==='End')select(path.length-1)
-      else step(['ArrowLeft','PageDown'].includes(e.key)?1:-1)
+      else step([english?'ArrowRight':'ArrowLeft','PageDown'].includes(e.key)?1:-1)
     }
     if(!e.ctrlKey&&!e.metaKey&&e.code==='KeyF')expand(!immersive)
   }
-  return <><dialog ref={dialog} aria-label="جولة الخريطة" className={'ns-tour'+(immersive?' ns-cinema':'')} onCancel={close} onKeyDown={keys} dir="rtl">
+  return <><dialog ref={dialog} aria-label={t('جولة الخريطة','Map tour')} className={'ns-tour'+(immersive?' ns-cinema':'')} onCancel={close} onKeyDown={keys} dir={dir}>
     <header>
-      <button className="ns-tour-exit" onClick={close}><ArrowRight/>الخريطة</button>
+      <button className="ns-tour-exit" onClick={close}>{english?<ArrowLeft/>:<ArrowRight/>}{t('الخريطة','Map')}</button>
       <span className="ns-tour-name"><MonitorPlay/><bdi>{board.title}</bdi></span>
       <span className="grow"/>
-      <button className="ns-share" aria-label="تصدير الجولة" title="تصدير الجولة" onClick={()=>share(true)}><Download/><span>تصدير</span></button>
-      <Btn title={immersive?'عرض الفهرس':'إخفاء الفهرس'} onClick={()=>expand(!immersive)}>{immersive?<Minimize2/>:<Maximize2/>}</Btn>
-      <Btn title="إنهاء الجولة" onClick={close}><X/></Btn>
+      <button className="ns-share" aria-label={t('تصدير الجولة','Export tour')} title={t('تصدير الجولة','Export tour')} onClick={()=>share(true)}><Download/><span>{t('تصدير','Export')}</span></button>
+      <Btn className="ns-toggle-outline" title={immersive?t('عرض الفهرس','Show outline'):t('إخفاء الفهرس','Hide outline')} onClick={()=>expand(!immersive)}>{immersive?<Minimize2/>:<Maximize2/>}</Btn>
+      <Btn title={t('إنهاء الجولة','End tour')} onClick={close}><X/></Btn>
     </header>
     {current&&<div className="ns-tour-space">
       {!immersive&&<aside className="ns-route">
         <div className="ns-route-map"><BoardSketch board={board} active={current.id} notesOnly move={move}/></div>
-        <h3><List/>مسار العرض</h3>
+        <h3><List/>{t('مسار العرض','Tour outline')}</h3>
         <div ref={list}>{path.map((n,i)=><button key={n.id} aria-current={i===cursor?'step':undefined} onClick={()=>select(i)}>
-          <span>{String(i+1).padStart(2,'0')}</span><bdi>{n.data.title||'بدون عنوان'}</bdi>{i===cursor&&<ChevronLeft/>}
+          <span>{String(i+1).padStart(2,'0')}</span><bdi>{n.data.title||t('بدون عنوان','Untitled')}</bdi>{i===cursor&&(english?<ChevronRight/>:<ChevronLeft/>)}
         </button>)}</div>
       </aside>}
       <div className="ns-slide-wrapper">
         <article ref={stage} key={current.id} className={'ns-slide'+(card.cover?' ns-slide-with-cover':'')} style={{'--sheet':card.color} as CSSProperties}>
           {card.cover&&<img className={'ns-slide-cover'+(card.kind==='photo'?' ns-slide-photo':'')} src={card.cover} alt={card.title}/>}
           <div className="ns-slide-content">
-            <div className="ns-slide-sub" aria-live="polite" aria-atomic="true"><BookOpen/>{board.title}<span>·</span><bdi dir="ltr">{cursor+1} / {path.length}</bdi></div>
-            <h1 dir="auto">{card.title||'بدون عنوان'}</h1>
-            <div className="ns-slide-body" onClick={e=>{
+            <div className="ns-slide-sub" aria-live="polite" aria-atomic="true"><BookOpen/><bdi>{board.title}</bdi><span>·</span><bdi dir="ltr">{cursor+1} / {path.length}</bdi></div>
+            <h1 dir="auto">{card.title||t('بدون عنوان','Untitled')}</h1>
+            <div dir="auto" className="ns-slide-body" onClick={e=>{
               const target=(e.target as HTMLElement).closest('a')
               if(!target)return
               const href=target.getAttribute('href')||''
@@ -81,16 +82,16 @@ export function Tour({board,start,close,open}:{board:Board,start?:string,close:(
           </div>
         </article>
         <footer>
-          <button className="ns-tour-open" onClick={()=>open(current.id)}><Pencil/>فتح للتعديل</button>
+          <button className="ns-tour-open" onClick={()=>open(current.id)}><Pencil/>{t('فتح للتعديل','Open to edit')}</button>
           <div className="ns-tour-pages">
-            <Btn title="السابق" disabled={!cursor} onClick={()=>step(-1)}><ChevronRight/></Btn>
+            <Btn title={t('السابق','Previous')} disabled={!cursor} onClick={()=>step(-1)}>{english?<ChevronLeft/>:<ChevronRight/>}</Btn>
             <span dir="ltr">{cursor+1} / {path.length}</span>
-            <button className="ns-next" onClick={()=>last?close():step(1)}>{last?'إنهاء':'التالي'}{last?<Check/>:<ArrowLeft/>}</button>
+            <button className="ns-next" onClick={()=>last?close():step(1)}>{last?t('إنهاء','Finish'):t('التالي','Next')}{last?<Check/>:english?<ArrowRight/>:<ArrowLeft/>}</button>
           </div>
         </footer>
       </div>
     </div>}
-    <progress max={path.length||1} value={cursor+1} aria-label="تقدّم الجولة"/>
+    <progress max={path.length||1} value={cursor+1} aria-label={t('تقدّم الجولة','Tour progress')}/>
   </dialog>
   {exporting&&<ExportTour name={board.title} slides={path} close={()=>share(false)}/>}
   </>

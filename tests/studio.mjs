@@ -12,6 +12,21 @@ test('Quick text-only indexing keeps inline words together and defers rich text 
 })
 
 const now=new Date(2026,11,31,22,47,20)
+test('English capture parses reminders and keeps mixed-language titles',()=>{
+  const a=parseCapture('Remind me tomorrow at 5:30 pm to check my booking','note',now)
+  assert.equal(a.title,'check my booking')
+  assert.equal(a.kind,'alarm')
+  assert.equal(a.time,'17:30')
+  assert.equal(a.day,'2027-01-01')
+  const b=parseCapture('Event Project review on Thursday at 3 pm','note',now)
+  assert.equal(b.kind,'event')
+  assert.equal(b.day,'2027-01-07')
+  assert.equal(b.time,'15:00')
+  assert.equal(b.title,'Project review')
+  assert.equal(parseCapture('Task مراجعة الرحلة on Monday','note',now).title,'مراجعة الرحلة')
+  assert.equal(parseCapture('Reminder in 20 minutes Board the train','note',now).time,'23:07')
+  assert.equal(parseCapture('Remind me tomorrow at 5 pm','note',now,undefined,true).title,'Remind me tomorrow at 5 pm')
+})
 test('Arabic cross-paragraph search maps one result to separate rich text ranges',()=>{
   const lines=[{text:'الشَّاي',start:4},{text:'',start:17},{text:'محطّة ٢',start:21},{text:'محطة ٢',start:40}]
   const hits=blockMatches(lines,'الشاي محطة')

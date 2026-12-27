@@ -1,3 +1,4 @@
+import {locale,t} from './i18n.ts'
 import {board, tile, uid, type Space,type Card,type Board,type Tile} from './model'
 import {clean} from './storage'
 import {asDate} from './calendarModel'
@@ -10,7 +11,7 @@ export type Task=TaskLine & {source:NoteRef}
 export type Relation={source:NoteRef, incoming:boolean,outgoing:boolean, wire?:string}
 const cache=new WeakMap<Card,Contents>()
 const items='li[data-type="taskItem"]'
-const todayFormat=new Intl.DateTimeFormat('ar-EG-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+const todayFormat=new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long',year:'numeric'})
 function template(html:string){
   const el=document.createElement('template')
   el.innerHTML=clean(html)
@@ -131,6 +132,6 @@ export function writeJournal(space:Space,day:string,task=''){
     const boards=space.boards.map(item=>item!==b?item:{...b,nodes:b.nodes.map(node=>node.id===n.id?{...node,data}:node)})
     return {boards,id:n.id,boardId:b.id}
   }
-  const journal=space.boards.find(b=>b.journal&&!b.removed)??{...board('اليوميّات','book'),journal:true}
+  const journal=space.boards.find(b=>b.journal&&!b.removed)??{...board(t('اليوميّات','Daily notes'),'book'),journal:true}
   return putCard(space.boards,journal,{title:todayFormat.format(asDate(day)),icon:'book',journalDay:day,color:'#eee9ff',html:taskHtml(task)})
 }

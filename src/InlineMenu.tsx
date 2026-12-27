@@ -3,6 +3,7 @@ import type {Editor} from '@tiptap/react'
 import {CornerDownLeft,FilePlus2,FileText,Heading1,Heading2,ImagePlus,Link2,List,ListChecks,ListOrdered,Quote,SeparatorHorizontal,type LucideIcon} from 'lucide-react'
 import {normalize,score} from './studioModel'
 import {uid} from './model'
+import {t,english} from './i18n.ts'
 import './inline.css'
 
 type Reference={id:string,title:string,board?:string}
@@ -52,25 +53,25 @@ function Picker({editor,notes,current,createLink,insertImage,target}:Props & {ta
       rows.push({icon:FileText,title:n.title,detail:n.board,choose:()=>insert(n.id,n.title)})
     }
     if(word&&!notes.some(n=>normalize(n.title)===normalize(word))){
-      rows.push({icon:FilePlus2,title:'إنشاء وربط «'+word+'»',detail:'في نفس الخريطة',choose:()=>{
+      rows.push({icon:FilePlus2,title:t(`إنشاء وربط «${word}»`,`Create and link “${word}”`),detail:t('في نفس الخريطة','On this map'),choose:()=>{
         const id=uid()
         if(insert(id,word))createLink(id,word)
       }})
     }
   }else{
-    const commands:[string,LucideIcon,string,()=>void][]=[
-      ['قائمة مهام',ListChecks,'todo task checklist مهام إنجاز',()=>chain().toggleTaskList().run()],
-      ['عنوان رئيسي',Heading1,'h1 heading title',()=>chain().setHeading({level:1}).run()],
-      ['عنوان فرعي',Heading2,'h2 heading',()=>chain().setHeading({level:2}).run()],
-      ['قائمة نقطية',List,'list bullet نقاط',()=>chain().toggleBulletList().run()],
-      ['قائمة مرقّمة',ListOrdered,'ordered numbers 123 أرقام',()=>chain().toggleOrderedList().run()],
-      ['اقتباس',Quote,'quote',()=>chain().toggleBlockquote().run()],
-      ['إدراج صورة',ImagePlus,'image photo',()=>{chain().run();insertImage()}],
-      ['فاصل',SeparatorHorizontal,'divider line',()=>chain().setHorizontalRule().run()],
-      ['ربط بملاحظة',Link2,'link wiki',()=>chain().insertContent('[[').run()]
+    const commands:[string,string,LucideIcon,string,()=>void][]=[
+      ['قائمة مهام','Task list',ListChecks,'todo checklist إنجاز',()=>chain().toggleTaskList().run()],
+      ['عنوان رئيسي','Heading 1',Heading1,'h1 title',()=>chain().setHeading({level:1}).run()],
+      ['عنوان فرعي','Heading 2',Heading2,'h2',()=>chain().setHeading({level:2}).run()],
+      ['قائمة نقطية','Bulleted list',List,'نقاط',()=>chain().toggleBulletList().run()],
+      ['قائمة مرقّمة','Numbered list',ListOrdered,'ordered numbers 123 أرقام',()=>chain().toggleOrderedList().run()],
+      ['اقتباس','Quote',Quote,'blockquote',()=>chain().toggleBlockquote().run()],
+      ['إدراج صورة','Insert image',ImagePlus,'photo',()=>{chain().run();insertImage()}],
+      ['فاصل','Divider',SeparatorHorizontal,'line',()=>chain().setHorizontalRule().run()],
+      ['ربط بملاحظة','Link to note',Link2,'wiki',()=>chain().insertContent('[[').run()]
     ]
-    for(const [title,icon,keywords,choose] of commands){
-      if(score(title,keywords,word))rows.push({title,icon,choose})
+    for(const [ar,en,icon,keywords,choose] of commands){
+      if(score(ar,en+' '+keywords,word))rows.push({title:t(ar,en),icon,choose})
     }
   }
   const active=Math.min(index,rows.length-1)
@@ -90,7 +91,8 @@ function Picker({editor,notes,current,createLink,insertImage,target}:Props & {ta
       const below=host.bottom-caret.bottom-18,above=caret.top-host.top-18
       const higher=below<Math.min(300,menu.scrollHeight)&&above>below
       menu.style.maxHeight=Math.max(88,Math.min(360,higher?above:below))+'px'
-      const x=Math.max(8,Math.min(host.width-menu.offsetWidth-8,caret.right-host.left-menu.offsetWidth+12))
+      const edge=english?caret.left-12:caret.right-menu.offsetWidth+12
+      const x=Math.max(8,Math.min(host.width-menu.offsetWidth-8,edge-host.left))
       menu.style.left=x+'px'
       menu.style.top=(higher?caret.top-menu.offsetHeight-7:caret.bottom+6)-host.top+'px'
     }
@@ -123,7 +125,7 @@ function Picker({editor,notes,current,createLink,insertImage,target}:Props & {ta
     }
   })
   if(!visible)return null
-  const label=linking?'ربط بملاحظة':'إدراج في الملاحظة'
+  const label=linking?t('ربط بملاحظة','Link to note'):t('إدراج في الملاحظة','Insert into note')
   return <div className="ns-inline" ref={root} onMouseDown={e=>e.preventDefault()}>
     <div className="ns-inline-label">{label}<kbd dir="ltr">Esc</kbd></div>
     <div id="ns-inline-results" role="listbox" aria-label={label}>

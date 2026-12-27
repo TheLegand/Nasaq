@@ -8,7 +8,7 @@
 .ns-history p{font-size:13px;line-height:1.7;color:var(--ns-quiet)}
 .ns-versions{overflow:auto;flex:1;min-height:40px}
 .ns-versions>button,.ns-clear-versions,.ns-revision-head,.ns-revision-footer,.ns-revision-confirm,.ns-revision-footer>span{display:flex;align-items:center;gap:8px}
-.ns-versions>button{width:100%;text-align:right;font-weight:600;padding:10px;border-radius:10px;gap:10px;margin-block:3px}
+.ns-versions>button{width:100%;text-align:start;font-weight:600;padding:10px;border-radius:10px;gap:10px;margin-block:3px}
 .ns-versions>button svg{width:17px;height:17px;flex:none}
 .ns-versions>button small{display:block;font-size:12px;color:var(--ns-quiet);font-weight:400;margin-top:4px}
 .ns-versions>button:hover,.ns-revision-head button:hover{background:var(--ns-tint)}

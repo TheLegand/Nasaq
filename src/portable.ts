@@ -1,3 +1,4 @@
+import {t,language,dir} from './i18n.ts'
 import {clean} from './storage'
 import {download} from './images'
 import type {Tile} from './model'
@@ -7,8 +8,8 @@ import pageStyle from './portable.css?inline'
 // Original board and note identifiers are never used as exported fragment IDs.
 export function standaloneDocument(title:string,css:string){
   const doc=document.implementation.createHTMLDocument(title)
-  doc.documentElement.lang='ar'
-  doc.documentElement.dir='rtl'
+  doc.documentElement.lang=language
+  doc.documentElement.dir=dir
   const meta=(name:string,value:string)=>{
     const tag=doc.createElement('meta')
     tag.setAttribute(name,value)
@@ -51,7 +52,7 @@ export async function finishPage(doc:Document){
 export function downloadOffline(html:string,name:string){
   const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
   const safe=name.replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'-').trim().slice(0,90)
-  download(url,(safe||'جولة')+'.html')
+  download(url,(safe||t('جولة','Tour'))+'.html')
   window.setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 
@@ -67,15 +68,15 @@ export async function presentation(title:string,slides:Tile[]){
   const keys=new Map(slides.map((slide,index)=>[slide.id,'page-'+(index+1)]))
   const bar=tag(doc.body,'header')
   tag(bar,'strong',title).dir='auto'
-  tag(bar,'span','صُنع في نَسَق')
+  tag(bar,'span',t('صُنع في نَسَق','Made with Nasaq'))
   const layout=tag(doc.body,'div')
   layout.className='layout'
   const index=tag(layout,'nav')
-  index.setAttribute('aria-label','فهرس العرض')
+  index.setAttribute('aria-label',t('فهرس العرض','Presentation outline'))
   const main=tag(layout,'main')
   const glow=tag(doc.head,'style')
   slides.forEach(({data:card},i)=>{
-    const number=i+1,heading=card.title||'بدون عنوان'
+    const number=i+1,heading=card.title||t('بدون عنوان','Untitled')
     const item=tag(index,'a')
     item.title=heading
     item.setAttribute('href','#page-'+number)
@@ -99,6 +100,7 @@ export async function presentation(title:string,slides:Tile[]){
     tag(copy,'h1',heading).dir='auto'
     const rich=tag(copy,'div')
     rich.className='content'
+    rich.dir='auto'
     rich.innerHTML=clean(card.html)
     // A linked title remains text when its destination is outside this selection.
     // Do not copy arbitrary data attributes or links from a backup to the export.
@@ -116,11 +118,11 @@ export async function presentation(title:string,slides:Tile[]){
     })
     rich.querySelectorAll('input').forEach(input=>{input.disabled=true})
     const footer=tag(slide,'footer')
-    if(i>0)tag(footer,'a','السابق').setAttribute('href','#page-'+i)
+    if(i>0)tag(footer,'a',t('السابق','Previous')).setAttribute('href','#page-'+i)
     tag(footer,'bdi',number+' / '+slides.length).dir='ltr'
     if(slides.length>1){
       const last=number===slides.length
-      tag(footer,'a',last?'العودة للبداية':'التالي').setAttribute('href',last?'#page-1':'#page-'+(number+1))
+      tag(footer,'a',last?t('العودة للبداية','Back to start'):t('التالي','Next')).setAttribute('href',last?'#page-1':'#page-'+(number+1))
     }
   })
   return finishPage(doc)

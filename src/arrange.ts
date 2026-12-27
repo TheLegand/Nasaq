@@ -41,7 +41,7 @@ function clearObstacles(moving:Box[],fixed:Box[],gap:number){
   return end<=-start?Math.ceil(end):Math.floor(start)
 }
 
-export function arrange(board:Board,pattern:Pattern,onlySelection=false,spacious=false){
+export function arrange(board:Board,pattern:Pattern,onlySelection=false,spacious=false,direction:'rtl'|'ltr'='rtl'){
   const cards=board.nodes.filter(n=>canMove(n)&&(!onlySelection||n.selected))
   const ids=new Set(cards.map(n=>n.id))
   const locked=board.nodes.filter(n=>!n.data.removed&&!ids.has(n.id))
@@ -116,7 +116,7 @@ export function arrange(board:Board,pattern:Pattern,onlySelection=false,spacious
   if(loose.length){
     const size=Math.ceil(Math.sqrt(loose.length))
     const columns:Tile[][]=Array.from({length:size},()=>[])
-    loose.forEach((n,i)=>columns[size-1-i%size].push(n))
+    loose.forEach((n,i)=>columns[direction==='rtl'?size-1-i%size:i%size].push(n))
     placeColumns(columns,true)
   }
   const old=bounds([...boxes.values()])

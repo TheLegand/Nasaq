@@ -1,7 +1,9 @@
+import { t } from './i18n.ts'
+
 export const melodies = {
-  dawn: 'ضوء الفجر',
-  drops: 'قطرات الندى',
-  keys: 'بيانو هادئ',
+  dawn: t('ضوء الفجر', 'First light'),
+  drops: t('قطرات الندى', 'Dewdrops'),
+  keys: t('بيانو هادئ', 'Soft piano'),
 }
 
 export type Melody = keyof typeof melodies

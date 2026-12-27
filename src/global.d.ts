@@ -10,6 +10,7 @@ interface ReleaseState {
 interface Window {
   nasaq?: {
     preview?: boolean
+    setLanguage: (language: 'ar' | 'en') => void
     ring: (title:string)=>void
     quit: ()=>void
     tray: (enabled:boolean)=>void

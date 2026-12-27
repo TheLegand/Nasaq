@@ -1,3 +1,4 @@
+import {t,dir} from './i18n.ts'
 import {useEffect,useImperativeHandle,useRef,useState,type Ref,type PointerEvent} from 'react'
 import {ReactFlow,ReactFlowProvider,useReactFlow,useStore,useViewport,applyNodeChanges,applyEdgeChanges,Background,BackgroundVariant,ConnectionMode,MiniMap,getViewportForBounds,SelectionMode,type XYPosition,type Connection,type Viewport} from '@xyflow/react'
 import {MousePointer2,Hand,StickyNote,Type,Shapes as ShapesIcon,ImagePlus,Pencil,Spline,Maximize,Minus,Plus,Scan,Map as MapIcon,Grid2X2,ChevronDown,Check,X,Minimize,Undo2,Redo2,HelpCircle} from 'lucide-react'
@@ -89,39 +90,39 @@ function SelectionTools({items,act,align,stack,lock,duplicate,remove,clear}:Sele
   const ty=dock?height-70:top-58>=toolbarMin?top-58:bottom+125<height?bottom+14:toolbarMin
   const anchor=(name:typeof menu)=>set(prev=>prev===name?null:name)
   const alignments=[
-    ['x','start','محاذاة إلى اليسار',AlignStartVertical],
-    ['x','center','توسيط أفقي',AlignCenterVertical],
-    ['x','end','محاذاة إلى اليمين',AlignEndVertical],
-    ['x','even','توزيع أفقي بالتساوي',AlignHorizontalSpaceBetween],
-    ['y','start','محاذاة إلى الأعلى',AlignStartHorizontal],
-    ['y','center','توسيط رأسي',AlignCenterHorizontal],
-    ['y','end','محاذاة إلى الأسفل',AlignEndHorizontal],
-    ['y','even','توزيع رأسي بالتساوي',AlignVerticalSpaceBetween],
+    ['x','start',t('محاذاة إلى اليسار','Align left'),AlignStartVertical],
+    ['x','center',t('توسيط أفقي','Center horizontally'),AlignCenterVertical],
+    ['x','end',t('محاذاة إلى اليمين','Align right'),AlignEndVertical],
+    ['x','even',t('توزيع أفقي بالتساوي','Distribute horizontally'),AlignHorizontalSpaceBetween],
+    ['y','start',t('محاذاة إلى الأعلى','Align top'),AlignStartHorizontal],
+    ['y','center',t('توسيط رأسي','Center vertically'),AlignCenterHorizontal],
+    ['y','end',t('محاذاة إلى الأسفل','Align bottom'),AlignEndHorizontal],
+    ['y','even',t('توزيع رأسي بالتساوي','Distribute vertically'),AlignVerticalSpaceBetween],
   ] as const
-  return <div ref={box} className={'map-ui bar tile-actions'+(ty>height-220?' opens-above':'')} style={{left:tx,top:ty}} dir="rtl" role="toolbar" aria-label="أدوات التحديد">
+  return <div ref={box} className={'map-ui bar tile-actions'+(ty>height-220?' opens-above':'')} style={{left:tx,top:ty}} dir={dir} role="toolbar" aria-label={t('أدوات التحديد','Selection tools')}>
     {group?<><span className="selection-count">{items.length}</span>
-      <Btn title={fixed?'ألغِ تثبيت العناصر لمحاذاتها':'المحاذاة والتوزيع'} disabled={fixed} aria-expanded={menu==='layout'} onClick={()=>anchor('layout')}><AlignHorizontalJustifyCenter/></Btn>
+      <Btn title={fixed?t('ألغِ تثبيت العناصر لمحاذاتها','Unlock items to align them'):t('المحاذاة والتوزيع','Align and distribute')} disabled={fixed} aria-expanded={menu==='layout'} onClick={()=>anchor('layout')}><AlignHorizontalJustifyCenter/></Btn>
     </>:<>
-      <Btn title="تعديل" onClick={()=>act(id,'edit')}><PenLine/></Btn>
-      {data.kind==='note'&&<Btn title="خصائص البطاقة" onClick={()=>act(id,'style')}><Palette/></Btn>}
-      <Btn title="ربط بعنصر" onClick={()=>act(id,'link')}><Link2/></Btn>
+      <Btn title={t('تعديل','Edit')} onClick={()=>act(id,'edit')}><PenLine/></Btn>
+      {data.kind==='note'&&<Btn title={t('خصائص البطاقة','Card properties')} onClick={()=>act(id,'style')}><Palette/></Btn>}
+      <Btn title={t('ربط بعنصر','Connect to an item')} onClick={()=>act(id,'link')}><Link2/></Btn>
       {(data.kind==='note'||data.kind==='photo')&&<>
-        <Btn title="المفضلة" onClick={()=>act(id,'favorite')}><Star className={data.favorite?'starred':''}/></Btn>
-        <Btn title="ضبط منبّه" onClick={()=>act(id,'alarm')}><AlarmClockPlus/></Btn>
+        <Btn title={t('المفضلة','Favorites')} onClick={()=>act(id,'favorite')}><Star className={data.favorite?'starred':''}/></Btn>
+        <Btn title={t('ضبط منبّه','Set alarm')} onClick={()=>act(id,'alarm')}><AlarmClockPlus/></Btn>
       </>}
     </>}
-    <Btn title="ترتيب الطبقات" aria-expanded={menu==='layer'} onClick={()=>anchor('layer')}><Layers/></Btn>
-    <Btn title={fixed?'إلغاء تثبيت الموضع والحجم':'تثبيت الموضع والحجم'} aria-pressed={locked} onClick={()=>{set(null);lock(!fixed)}}>{fixed?<LockKeyhole/>:<LockKeyholeOpen/>}</Btn>
+    <Btn title={t('ترتيب الطبقات','Layer order')} aria-expanded={menu==='layer'} onClick={()=>anchor('layer')}><Layers/></Btn>
+    <Btn title={fixed?t('إلغاء تثبيت الموضع والحجم','Unlock position and size'):t('تثبيت الموضع والحجم','Lock position and size')} aria-pressed={locked} onClick={()=>{set(null);lock(!fixed)}}>{fixed?<LockKeyhole/>:<LockKeyholeOpen/>}</Btn>
     <i/>
-    <Btn title="تكرار" onClick={duplicate}><Copy/></Btn>
-    <Btn title="حذف" onClick={remove} className="danger"><Trash2/></Btn>
-    {group&&<Btn title="إلغاء التحديد" onClick={clear}><X/></Btn>}
+    <Btn title={t('تكرار','Duplicate')} onClick={duplicate}><Copy/></Btn>
+    <Btn title={t('حذف','Delete')} onClick={remove} className="danger"><Trash2/></Btn>
+    {group&&<Btn title={t('إلغاء التحديد','Deselect all')} onClick={clear}><X/></Btn>}
     {menu==='layout'&&<div className="floating selection-menu layout-menu" dir="ltr">
       {alignments.map(([axis,how,label,Icon])=><Btn key={label} title={label} disabled={how==='even'&&items.length<3} onClick={()=>{align(axis,how);set(null)}}><Icon/></Btn>)}
     </div>}
     {menu==='layer'&&<div className="floating selection-menu layer-menu">
-      <button onClick={()=>{stack(true);set(null)}}><BringToFront/>إحضار للمقدمة</button>
-      <button onClick={()=>{stack(false);set(null)}}><SendToBack/>إرسال للخلف</button>
+      <button onClick={()=>{stack(true);set(null)}}><BringToFront/>{t('إحضار للمقدمة','Bring to front')}</button>
+      <button onClick={()=>{stack(false);set(null)}}><SendToBack/>{t('إرسال للخلف','Send to back')}</button>
     </div>}
   </div>
 }
@@ -269,7 +270,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
     return()=>cancelAnimationFrame(frame)
   },[viewRequest,initialized])
   async function exportPNG(){
-    if(!nodes.length){notify('أضف عناصر إلى الخريطة أولًا');return}
+    if(!nodes.length){notify(t('أضف عناصر إلى الخريطة أولًا','Add items to the map first'));return}
     const {toPng}=await import('html-to-image')
     const box=flow.getNodesBounds(nodes),scale=Math.min(2,5400/Math.max(box.width,box.height))
     const w=Math.ceil(box.width*scale+130),h=Math.ceil(box.height*scale+130)
@@ -319,11 +320,11 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
       img.src=cover;await img.decode()
       const ratio=img.width/img.height
       insert({kind:'photo',cover},Math.max(90,Math.min(360,320*ratio)),Math.max(80,Math.min(320,360/ratio)),p)
-    }catch{notify('تعذّر فتح الصورة. اختر صورة بحجم أقل من 30 ميجابايت.')}
+    }catch{notify(t('تعذّر فتح الصورة. اختر صورة بحجم أقل من 30 ميجابايت.','Could not open the image. Choose one under 30 MB.'))}
   }
   function remove(ids:string[]){
     change(b=>({...b,nodes:b.nodes.map(n=>ids.includes(n.id)?{...n,selected:false,data:{...n.data,removed:Date.now()}}:n)}))
-    notify('نُقل إلى سلة المحذوفات')
+    notify(t('نُقل إلى سلة المحذوفات','Moved to Trash'))
     switchTool()
   }
   function patch(id:string,data:Partial<Card>){
@@ -345,7 +346,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
   function connect(c:Connection){
     if(c.source===c.target)return
     if(edges.some(e=>e.source===c.source&&e.target===c.target||e.target===c.source&&e.source===c.target)){
-      notify('العنصران متصلان بالفعل');switchTool();return
+      notify(t('العنصران متصلان بالفعل','These items are already connected'));switchTool();return
     }
     const wire:Wire={...c,id:uid(),type:'wire',data:{color:'#9484ea'}}
     change(b=>({...b,edges:[...b.edges,wire]}))
@@ -390,7 +391,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
       e.preventDefault()
       clipboard={selection,key:uid()}
       e.clipboardData.setData(selectionMime,clipboard.key)
-      notify(selected.length===1?'تم نسخ العنصر':'تم نسخ العناصر والوصلات بينها')
+      notify(selected.length===1?t('تم نسخ العنصر','Item copied'):t('تم نسخ العناصر والوصلات بينها','Items and connections copied'))
     }
     function paste(e:ClipboardEvent){
       if(typing(e))return
@@ -469,7 +470,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
         onDoubleClick={e=>{if(mode==='select'&&(e.target as Element).classList.contains('react-flow__pane'))insert({kind:'note'},252,176,flow.screenToFlowPosition({x:e.clientX,y:e.clientY}))}}
         attributionPosition="bottom-center">
         {board.bg!=='plain'&&<Background variant={board.bg==='grid'?BackgroundVariant.Lines:BackgroundVariant.Dots} size={1.18} gap={22} color={board.bg==='grid'?'var(--map-grid,#e5e6ed)':'var(--map-dot,#d8d9e4)'}/>}
-        {mini&&<MiniMap pannable zoomable position="bottom-right" maskColor="#8184a82c" nodeColor={n=>String(n.data.color)==='#ffffff'?'#c2bafb':String(n.data.color)}/>}
+        {mini&&<MiniMap ariaLabel={t('خريطة مصغرة','Minimap')} pannable zoomable position="bottom-right" maskColor="#8184a82c" nodeColor={n=>String(n.data.color)==='#ffffff'?'#c2bafb':String(n.data.color)}/>}
       </ReactFlow>
       {selecting&&!popover&&selected.length>0&&<SelectionTools key={selected.map(n=>n.id).join('|')} items={selected} act={act} lock={lock} stack={stack} align={align} duplicate={()=>duplicate(selection)} remove={()=>remove(selected.map(n=>n.id))} clear={()=>selectAll(false)}/>}
       {drawingMode&&<svg className="sketch-layer" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);draw([screenPoint(e)])}}
@@ -477,49 +478,49 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
         {points.length>0&&<polyline fill="none" points={points.map(p=>(p.x-bounds().left)+','+(p.y-bounds().top)).join(' ')} stroke={ink} strokeWidth={weight*zoom} strokeLinejoin="round" strokeLinecap="round"/>}
       </svg>}
       <div className="map-ui tools-bar bar">
-        <Btn title="تحديد (V)" className={active('select')} onClick={()=>switchTool()}><MousePointer2 fill="currentColor"/></Btn>
-        <Btn title="تحديد مجموعة (M)" className={active('box')} onClick={()=>switchTool(mode==='box'?'select':'box')}><SquareDashedMousePointer/></Btn>
-        <Btn title="تحريك الخريطة (H)" className={active('hand')} onClick={()=>switchTool('hand')}><Hand/></Btn><i/>
-        <Btn title="إضافة ملاحظة (N)" onClick={()=>insert({kind:'note'})}><StickyNote/></Btn>
-        <Btn title="نص" onClick={()=>addText()}><Type/></Btn>
-        <Btn title="أشكال" className={popover==='shape'?'active':''} onClick={()=>{switchTool();pop(popover==='shape'?null:'shape')}}><ShapesIcon/><ChevronDown className="tiny"/></Btn>
-        <Btn title="إضافة صورة" onClick={()=>chooseImage()}><ImagePlus/></Btn>
+        <Btn title={t('تحديد (V)','Select (V)')} className={active('select')} onClick={()=>switchTool()}><MousePointer2 fill="currentColor"/></Btn>
+        <Btn title={t('تحديد مجموعة (M)','Select multiple items (M)')} className={active('box')} onClick={()=>switchTool(mode==='box'?'select':'box')}><SquareDashedMousePointer/></Btn>
+        <Btn title={t('تحريك الخريطة (H)','Pan map (H)')} className={active('hand')} onClick={()=>switchTool('hand')}><Hand/></Btn><i/>
+        <Btn title={t('إضافة ملاحظة (N)','Add note (N)')} onClick={()=>insert({kind:'note'})}><StickyNote/></Btn>
+        <Btn title={t('نص','Text')} onClick={()=>addText()}><Type/></Btn>
+        <Btn title={t('أشكال','Shapes')} className={popover==='shape'?'active':''} onClick={()=>{switchTool();pop(popover==='shape'?null:'shape')}}><ShapesIcon/><ChevronDown className="tiny"/></Btn>
+        <Btn title={t('إضافة صورة','Add image')} onClick={()=>chooseImage()}><ImagePlus/></Btn>
         <input type="file" hidden ref={input} accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f,imageAt.current);e.target.value=''}}/>
-        <Btn title="رسم حر (P)" className={active('draw')} onClick={()=>switchTool(mode==='draw'?'select':'draw')}><Pencil/></Btn>
-        <i/><Btn title="الربط بين عنصرين" className={active('link')} onClick={()=>switchTool(mode==='link'?'select':'link')}><Spline/></Btn>
+        <Btn title={t('رسم حر (P)','Draw (P)')} className={active('draw')} onClick={()=>switchTool(mode==='draw'?'select':'draw')}><Pencil/></Btn>
+        <i/><Btn title={t('الربط بين عنصرين','Connect two items')} className={active('link')} onClick={()=>switchTool(mode==='link'?'select':'link')}><Spline/></Btn>
         {popover==='shape'&&<div className="floating shapes-pop"><Shapes change={shape=>insert({kind:'shape',shape,color:palette[1],ink:'#6857df'},180,144)}/></div>}
-        {mode==='box'&&!selected.length&&<div className="floating connect-help" dir="rtl">اسحب لتحديد أكثر من عنصر<Btn title="إلغاء تحديد المجموعة" onClick={()=>switchTool()}><X/></Btn></div>}
-        {mode==='link'&&<div className="floating connect-help" dir="rtl">{first?'اختر العنصر الثاني':'اختر العنصر الأول للربط'}<Btn title="إلغاء الربط" onClick={()=>switchTool()}><X/></Btn></div>}
-        {drawingMode&&<div className="floating draw-controls" dir="rtl"><Swatches value={ink} change={setInk}/><label className="line">السُمك<input type="range" min={1} max={18} value={weight} onChange={e=>stroke(+e.target.value)}/><Btn title="إنهاء الرسم" onClick={()=>switchTool()}><Check/></Btn></label></div>}
+        {mode==='box'&&!selected.length&&<div className="floating connect-help" dir={dir}>{t('اسحب لتحديد أكثر من عنصر','Drag to select multiple items')}<Btn title={t('إلغاء تحديد المجموعة','Cancel multiple selection')} onClick={()=>switchTool()}><X/></Btn></div>}
+        {mode==='link'&&<div className="floating connect-help" dir={dir}>{first?t('اختر العنصر الثاني','Choose the second item'):t('اختر العنصر الأول للربط','Choose the first item')}<Btn title={t('إلغاء الربط','Cancel connection')} onClick={()=>switchTool()}><X/></Btn></div>}
+        {drawingMode&&<div className="floating draw-controls" dir={dir}><Swatches value={ink} change={setInk}/><label className="line">{t('السُمك','Width')}<input type="range" min={1} max={18} value={weight} onChange={e=>stroke(+e.target.value)}/><Btn title={t('إنهاء الرسم','Finish drawing')} onClick={()=>switchTool()}><Check/></Btn></label></div>}
       </div>
-      {context&&<div dir="rtl" className="map-ui canvas-menu floating" style={{left:context.left,top:context.top}}>
-        <button onClick={()=>insert({kind:'note'},252,176,context.at)}><StickyNote/>ملاحظة هنا<kbd>N</kbd></button>
-        <button onClick={()=>addText(context.at)}><Type/>نص هنا</button>
-        <button onClick={()=>chooseImage(context.at)}><ImagePlus/>صورة هنا</button>
+      {context&&<div dir={dir} className="map-ui canvas-menu floating" style={{left:context.left,top:context.top}}>
+        <button onClick={()=>insert({kind:'note'},252,176,context.at)}><StickyNote/>{t('ملاحظة هنا','Add note here')}<kbd>N</kbd></button>
+        <button onClick={()=>addText(context.at)}><Type/>{t('نص هنا','Add text here')}</button>
+        <button onClick={()=>chooseImage(context.at)}><ImagePlus/>{t('صورة هنا','Add image here')}</button>
         <hr/>
-        <button disabled={!nodes.length} onClick={()=>{selectAll(true);setContext(undefined)}}><SquareDashedMousePointer/>تحديد الكل<kbd dir="ltr">Ctrl A</kbd></button>
-        <button onClick={()=>{fit();setContext(undefined)}}><Scan/>عرض الخريطة كاملة<kbd>F</kbd></button>
+        <button disabled={!nodes.length} onClick={()=>{selectAll(true);setContext(undefined)}}><SquareDashedMousePointer/>{t('تحديد الكل','Select all')}<kbd dir="ltr">Ctrl A</kbd></button>
+        <button onClick={()=>{fit();setContext(undefined)}}><Scan/>{t('عرض الخريطة كاملة','Fit map to view')}<kbd>F</kbd></button>
       </div>}
-      {!nodes.length&&!drawingMode&&<div className="empty-map" dir="rtl"><StickyNote/><h2>ابدأ بملاحظة</h2><p>انقر مرتين في أي مكان، أو اسحب صورة إلى الخريطة.</p><button className="primary" onClick={()=>insert({kind:'note'})}><Plus/> ملاحظة جديدة</button></div>}
+      {!nodes.length&&!drawingMode&&<div className="empty-map" dir={dir}><StickyNote/><h2>{t('ابدأ بملاحظة','Start with a note')}</h2><p>{t('انقر مرتين في أي مكان، أو اسحب صورة إلى الخريطة.','Double-click anywhere or drag an image onto the map.')}</p><button className="primary" onClick={()=>insert({kind:'note'})}><Plus/> {t('ملاحظة جديدة','New note')}</button></div>}
       <div className="map-ui bottom-left">
-        <div className="bar"><Btn title="تصغير" onClick={()=>void flow.zoomOut({duration:180})}><Minus/></Btn>
-          <button className="zoom-label" title="حجم 100%" onClick={()=>void flow.zoomTo(1,{duration:200})}>{Math.round(zoom*100)}%</button>
-          <Btn title="تكبير" onClick={()=>void flow.zoomIn({duration:180})}><Plus/></Btn><i/>
-          <Btn title="إظهار الخريطة بالكامل (F)" onClick={()=>fit()}><Scan/></Btn>
+        <div className="bar"><Btn title={t('تصغير','Zoom out')} onClick={()=>void flow.zoomOut({duration:180})}><Minus/></Btn>
+          <button className="zoom-label" title={t('حجم 100%','Zoom to 100%')} onClick={()=>void flow.zoomTo(1,{duration:200})}>{Math.round(zoom*100)}%</button>
+          <Btn title={t('تكبير','Zoom in')} onClick={()=>void flow.zoomIn({duration:180})}><Plus/></Btn><i/>
+          <Btn title={t('إظهار الخريطة بالكامل (F)','Fit map to view (F)')} onClick={()=>fit()}><Scan/></Btn>
         </div>
-        <div className="bar history"><Btn title="تراجع" disabled={!canUndo} onClick={undo}><Undo2/></Btn><Btn title="إعادة" disabled={!canRedo} onClick={redo}><Redo2/></Btn></div>
+        <div className="bar history"><Btn title={t('تراجع','Undo')} disabled={!canUndo} onClick={undo}><Undo2/></Btn><Btn title={t('إعادة','Redo')} disabled={!canRedo} onClick={redo}><Redo2/></Btn></div>
       </div>
       <div className="map-ui bottom-right">
         <div className="bar">
-          <Btn className={popover==='paper'?'active':''} title="خلفية الخريطة" onClick={()=>pop(popover==='paper'?null:'paper')}><Grid2X2/></Btn>
-          <Btn title="ترتيب الخريطة" onClick={arrange}><Network/></Btn>
-          <Btn title="خريطة مصغرة" className={mini?'active':''} onClick={()=>minimap(!mini)}><MapIcon/></Btn>
-          <Btn title={full?'إظهار القوائم':'وضع التركيز'} onClick={toggleFull}>{full?<Minimize/>:<Maximize/>}</Btn>
+          <Btn className={popover==='paper'?'active':''} title={t('خلفية الخريطة','Map background')} onClick={()=>pop(popover==='paper'?null:'paper')}><Grid2X2/></Btn>
+          <Btn title={t('ترتيب الخريطة','Arrange map')} onClick={arrange}><Network/></Btn>
+          <Btn title={t('خريطة مصغرة','Minimap')} className={mini?'active':''} onClick={()=>minimap(!mini)}><MapIcon/></Btn>
+          <Btn title={full?t('إظهار القوائم','Show menus'):t('وضع التركيز','Focus mode')} onClick={toggleFull}>{full?<Minimize/>:<Maximize/>}</Btn>
         </div>
-        <div className="bar help"><Btn title="دليل الاستخدام" onClick={help}><HelpCircle/></Btn></div>
-        {popover==='paper'&&<div className="floating paper-pop" dir="rtl"><div className="paper-btns">{(['dots','grid','plain'] as const).map((bg,i)=><button key={bg} className={board.bg===bg?'active':''} onClick={()=>change(b=>({...b,bg}))}>{['نقط','مربعات','سادة'][i]}</button>)}</div>
+        <div className="bar help"><Btn title={t('دليل الاستخدام','User guide')} onClick={help}><HelpCircle/></Btn></div>
+        {popover==='paper'&&<div className="floating paper-pop" dir={dir}><div className="paper-btns">{(['dots','grid','plain'] as const).map((bg,i)=><button key={bg} className={board.bg===bg?'active':''} onClick={()=>change(b=>({...b,bg}))}>{[t('نقط','Dots'),t('مربعات','Grid'),t('سادة','Plain')][i]}</button>)}</div>
           <Swatches colors={['#edf5ff','#ffffff','#f8f5ee','#ecf7f5','#f3effe','#ffefed','#243047']} value={board.paper||'#f8f9fc'} change={paper=>change(b=>({...b,paper}))}/>
-          <button className="theme-paper" aria-pressed={!board.paper} onClick={()=>change(b=>({...b,paper:undefined}))}>استخدام لون السمة{!board.paper&&<Check size={16}/>}</button></div>}
+          <button className="theme-paper" aria-pressed={!board.paper} onClick={()=>change(b=>({...b,paper:undefined}))}>{t('استخدام لون السمة','Use theme color')}{!board.paper&&<Check size={16}/>}</button></div>}
       </div>
       {node&&<Properties key={node.id} initial={node.data} close={()=>props('')} save={d=>patch(node.id,d)}/>}
       {draftText&&<Properties initial={{kind:'text',title:'',color:'#ffffff',html:'',ink:'#272c42',size:25,updated:Date.now()}} close={()=>textDraft(undefined)} save={d=>insert(d,208,78,draftText.at)}/>}

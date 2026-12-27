@@ -31,7 +31,7 @@
 .ns-write {margin-bottom:24px;background:var(--ns-tint);border:1px solid var(--outline);border-radius:13px;color:var(--ns-quiet);gap:10px;padding:11px 14px;width:100%;min-height:51px;font-size:15px}
 .ns-write:hover {border-color:var(--accent);background:var(--soft);color:var(--ink)}
 .ns-write svg {color:var(--ns-link)}
-.ns-write kbd {margin-inline-start:auto}
+.ns-write kbd {margin-inline-start:auto;white-space:nowrap}
 .ns-section {gap:10px;margin-bottom:12px}
 .ns-section>svg {width:20px;height:20px;color:var(--ns-link)}
 .ns-section h3 {font-weight:600;font-size:20px}
@@ -42,13 +42,13 @@
 .ns-free>svg {color:var(--ns-link)}
 .ns-free button,.ns-to-note,.ns-show-more,.ns-add-task {display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--ns-link);font-weight:600;font-size:14px}
 .ns-timeline article {display:grid;gap:13px;grid-template-columns:74px 14px minmax(0,1fr);position:relative;align-items:start}
-.ns-timeline article>time {white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums;font-size:14px;font-weight:500;line-height:26px;padding-top:11px;color:var(--ns-quiet)}
+.ns-timeline article>time {white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums;font-size:14px;font-weight:500;line-height:26px;padding-top:11px;color:var(--ns-quiet)}
 .ns-timeline article>div {min-width:0;padding:11px 0 15px}
 .ns-timeline article:not(:last-child):before {content:'';position:absolute;inset-inline-start:93px;width:2px;background:var(--line);height:100%;top:24px}
 .ns-timeline .ns-dot {display:block;z-index:1;width:12px;height:12px;justify-self:center;margin-top:18px;background:var(--entry);border-radius:50%;box-shadow:0 0 0 4px var(--panel)}
 .ns-timeline article.is-next .ns-dot {box-shadow:0 0 0 4px var(--panel),0 0 0 6px color-mix(in srgb,var(--entry) 34%,transparent)}
 .ns-event {text-align:start;display:block;width:100%;overflow-wrap:anywhere;min-width:0}
-.ns-event strong {font-size:17px;line-height:26px;font-weight:600;display:block;text-align:right}
+.ns-event strong {font-size:17px;line-height:26px;font-weight:600;display:block;text-align:start}
 .ns-event:hover strong {color:var(--ns-link)}
 .ns-event span {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ns-quiet);margin-top:3px}
 .ns-event em {font-size:12px;font-style:normal;font-weight:600;display:inline-block;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--ns-link)}
@@ -65,7 +65,7 @@
 .ns-resume small,.ns-day-links small,.ns-task small {color:var(--ns-quiet);font-size:13px}
 .ns-resume strong {font-size:17px;text-align:start;font-weight:600}
 .ns-resume:hover strong,.ns-day-links button:hover,.ns-task>div button:hover {color:var(--ns-link)}
-.ns-day-tasks .ns-taskfilter {margin-block:17px 7px}
+.ns-day-tasks .ns-taskfilter {margin-block:17px 7px;flex-wrap:wrap}
 .ns-taskfilter button {font-size:13px;padding:5px 10px}
 .ns-task {padding-block:12px;gap:8px;align-items:flex-start;min-width:0}
 .ns-task+.ns-task {border-top:1px solid var(--line)}
@@ -75,7 +75,7 @@
 .ns-task input:checked+span {color:#fff;background:var(--accent);border-color:var(--accent)}
 .ns-task input:focus-visible+span {outline:3px solid var(--accent-text);outline-offset:2px}
 .ns-task>div {min-width:0;flex:1;display:grid}
-.ns-task>div button {text-align:right;line-height:26px;overflow-wrap:anywhere;font-size:15.5px;font-weight:500}
+.ns-task>div button {text-align:start;line-height:26px;overflow-wrap:anywhere;font-size:15.5px;font-weight:500}
 .ns-task.is-done>div button {color:var(--ns-quiet);text-decoration:line-through;text-decoration-thickness:1px}
 .ns-task .icon-btn {height:29px;width:30px;color:var(--ns-quiet)}
 .ns-task .icon-btn svg {width:16px}
@@ -99,7 +99,7 @@
   .ns-week {border-radius:12px;padding:4px}
   .ns-week button span{font-size:11px}
   .ns-day-nav{gap:0}
-  .ns-day-top{gap:8px}
+  .ns-day-top{gap:8px;flex-wrap:wrap}
   .ns-day-top h2{font-size:26px}
   .ns-day-nav .ns-today{padding:4px 9px}
   .ns-write kbd {display:none}

@@ -1,3 +1,4 @@
+import {t} from './i18n.ts'
 import {useState} from 'react'
 import {Download,FileText} from 'lucide-react'
 import {Modal} from './ui'
@@ -19,14 +20,14 @@ export function ExportTour({name,slides,close}:{name:string,slides:Tile[],close:
     }catch{report(true)}
     finally{working(false)}
   }
-  return <Modal title="تصدير الجولة" close={()=>{if(!busy)close()}} wide>
+  return <Modal title={t('تصدير الجولة','Export tour')} close={()=>{if(!busy)close()}} wide>
     <div className="ns-export" aria-busy={busy}>
-      <label>عنوان العرض<input value={title} onChange={e=>rename(e.target.value)} dir="auto" maxLength={100} disabled={busy}/></label>
-      <div><span>البطاقات المضمّنة <bdi dir="ltr">{sharing.size} / {slides.length}</bdi></span>
+      <label>{t('عنوان العرض','Presentation title')}<input value={title} onChange={e=>rename(e.target.value)} dir="auto" maxLength={100} disabled={busy}/></label>
+      <div><span>{t('البطاقات المضمّنة','Included cards')} <bdi dir="ltr">{sharing.size} / {slides.length}</bdi></span>
         <button disabled={busy} onClick={()=>choose(sharing.size===slides.length?new Set():new Set(slides.map(n=>n.id)))}>
-          {sharing.size===slides.length?'إلغاء التحديد':'تحديد الكل'}</button>
+          {sharing.size===slides.length?t('إلغاء التحديد','Deselect all'):t('تحديد الكل','Select all')}</button>
       </div>
-      <fieldset disabled={busy} aria-label="محتوى العرض">
+      <fieldset disabled={busy} aria-label={t('محتوى العرض','Presentation content')}>
         {slides.map(({id,data:n})=><label key={id}>
           <input type="checkbox" checked={sharing.has(id)} onChange={e=>{
             const changed=new Set(sharing)
@@ -35,15 +36,15 @@ export function ExportTour({name,slides,close}:{name:string,slides:Tile[],close:
             choose(changed)
           }}/>
           {n.cover?<img src={n.cover} alt=""/>:<i style={{background:n.color}}><FileText size={16}/></i>}
-          <bdi>{n.title||'بدون عنوان'}</bdi>
+          <bdi>{n.title||t('بدون عنوان','Untitled')}</bdi>
         </label>)}
       </fieldset>
-      <p>ملف HTML يُفتح في المتصفّح بدون إنترنت. يشمل النص الكامل والصور للبطاقات المحدّدة فقط. لا يشمل السجلّ أو المنبّهات أو بيانات التقويم.</p>
-      {failed&&<p role="alert">تعذّر تجهيز الملف. راجع الصور أو اختر بطاقات أقل.</p>}
+      <p>{t('ملف HTML يُفتح في المتصفّح بدون إنترنت. يشمل النص الكامل والصور للبطاقات المحدّدة فقط. لا يشمل السجلّ أو المنبّهات أو بيانات التقويم.','This offline HTML file includes all text and images on the selected cards. Revision history, alarms and calendar entries stay private.')}</p>
+      {failed&&<p role="alert">{t('تعذّر تجهيز الملف. راجع الصور أو اختر بطاقات أقل.','Could not create the file. Check the images or select fewer cards.')}</p>}
       <footer>
-        <button className="secondary" disabled={busy} onClick={close}>إلغاء</button>
+        <button className="secondary" disabled={busy} onClick={close}>{t('إلغاء','Cancel')}</button>
         <button className="primary" disabled={busy||!sharing.size||!title.trim()} onClick={save}>
-          <Download size={17}/>{busy?'جارٍ التجهيز…':'حفظ العرض'}</button>
+          <Download size={17}/>{busy?t('جارٍ التجهيز…','Preparing…'):t('حفظ العرض','Save presentation')}</button>
       </footer>
     </div>
   </Modal>

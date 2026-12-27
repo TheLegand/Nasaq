@@ -1,3 +1,4 @@
+import {t,dir} from './i18n.ts'
 import {memo,createContext,useContext,useMemo,useId,type CSSProperties} from 'react'
 import {Handle,Position,NodeResizer,BaseEdge,getBezierPath,getSmoothStepPath,getStraightPath,type NodeProps,type EdgeProps} from '@xyflow/react'
 import {CalendarDays,Ellipsis,LockKeyhole,Star,MapPin,Wallet,SquareCheckBig,Lightbulb,Flower2,Heart,Book,Plane,BriefcaseBusiness,Music,Utensils, type LucideIcon} from 'lucide-react'
@@ -25,7 +26,7 @@ const paths:Record<Shape,string>={
   arrow:'M1 30H60V1L99 50L60 99V70H1Z',bubble:'M13 1H87Q99 1 99 13V67Q99 80 87 80H40L19 99L23 80H13Q1 80 1 67V13Q1 1 13 1Z',
   parallelogram:'M20 1H99L80 99H1Z',pentagon:'M50 1L99 39L81 99H19L1 39Z',
 }
-export const shapeNames:Record<Shape,string>={rectangle:'مستطيل',ellipse:'دائرة',triangle:'مثلث',diamond:'معين',hexagon:'سداسي',star:'نجمة',heart:'قلب',cloud:'سحابة',arrow:'سهم',bubble:'فقاعة',parallelogram:'متوازي أضلاع',pentagon:'خماسي'}
+export const shapeNames:Record<Shape,string>={rectangle:t('مستطيل','Rectangle'),ellipse:t('دائرة','Circle'),triangle:t('مثلث','Triangle'),diamond:t('معين','Diamond'),hexagon:t('سداسي','Hexagon'),star:t('نجمة','Star'),heart:t('قلب','Heart'),cloud:t('سحابة','Cloud'),arrow:t('سهم','Arrow'),bubble:t('فقاعة','Speech bubble'),parallelogram:t('متوازي أضلاع','Parallelogram'),pentagon:t('خماسي','Pentagon')}
 export function ShapeArt({shape,fill='transparent',stroke='currentColor',w=1.75}:{shape:Shape,fill?:string,stroke?:string,w?:number}){
   return <svg viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible" width="100%" height="100%"><path d={paths[shape]} vectorEffect="non-scaling-stroke" fill={fill} stroke={stroke} strokeWidth={w} strokeLinejoin="round"/></svg>
 }
@@ -53,7 +54,7 @@ const extras:[string,Position,string][]=[['l1',Position.Left,'28%'],['l2',Positi
 export function RichPreview({id,html}:{id:string,html:string}){
   const {act,open}=useContext(Tools)
   const mark=useMemo(()=>({__html:clean(html)}),[html])
-  return <div className="rich-text note-snippet" dangerouslySetInnerHTML={mark} onPointerDown={e=>{if((e.target as Element).closest('input,a,label'))e.stopPropagation()}} onClick={e=>{
+  return <div dir="auto" className="rich-text note-snippet" dangerouslySetInnerHTML={mark} onPointerDown={e=>{if((e.target as Element).closest('input,a,label'))e.stopPropagation()}} onClick={e=>{
     const target=e.target as HTMLElement
     const link=target.closest('a')
     if(link){e.stopPropagation();const href=link.getAttribute('href');if(href?.startsWith('#note-')){e.preventDefault();open(href.slice(6))}}
@@ -78,15 +79,15 @@ function TileView({id,data:d,selected,dragging}:NodeProps<Tile>){
   const photo=d.kind==='photo',note=d.kind==='note'
   const shapeStyle={transform:'rotate('+(d.rotate||0)+'deg)','--paper':d.color,'--tone':d.ink||'#685ada'} as CSSProperties
   return <div className={'tile '+(linkFrom===id?'linking ':'')+(d.locked?'is-locked':'')}>
-    {d.locked&&<span title="الموضع والحجم مثبّتان" className="lock-flag"><LockKeyhole size={14}/></span>}
+    {d.locked&&<span title={t('الموضع والحجم مثبّتان','Position and size locked')} className="lock-flag"><LockKeyhole size={14}/></span>}
     <NodeResizer isVisible={resizable&&selected&&!dragging&&!d.locked} minWidth={note?165:40} minHeight={note?82:36} maxWidth={20000} maxHeight={20000} color="var(--accent)" />
-    <div className="tile-body" style={shapeStyle} dir="rtl">
+    <div className="tile-body" style={shapeStyle} dir={dir}>
       {note?<article className={'map-note '+(d.cover?'covered ':'')+'sym-'+d.icon} style={{fontSize:d.size}}>
         {d.cover&&<img className="map-cover" src={d.cover} alt="" draggable={false}/>}
         <div className="note-info">
-          <div className="note-head">{d.icon&&<SymbolIcon name={d.icon}/>}<b dir="auto">{d.title||'بدون عنوان'}</b>
+          <div className="note-head">{d.icon&&<SymbolIcon name={d.icon}/>}<b dir="auto">{d.title||t('بدون عنوان','Untitled')}</b>
             {d.favorite&&<Star className="starred mini-star"/>}
-            <Btn title="تعديل الملاحظة" className="nodrag note-more" onClick={()=>act(id,'edit')}><Ellipsis/></Btn>
+            <Btn title={t('تعديل الملاحظة','Edit note')} className="nodrag note-more" onClick={()=>act(id,'edit')}><Ellipsis/></Btn>
           </div>
           <div className="snippet-wrap">{d.icon==='japan'&&<CalendarDays/>}<RichPreview id={id} html={d.html}/></div>
         </div>

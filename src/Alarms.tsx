@@ -1,3 +1,4 @@
+import { dir, english, locale, t } from './i18n.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
@@ -21,17 +22,22 @@ type Props = {
 }
 
 const weekdayOrder = [6, 0, 1, 2, 3, 4, 5]
-const weekdays = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
-const shortDays = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
-const dateLabel = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-const shortDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })
-const minutesText = (n: number) => n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتان' : n + (n < 11 ? ' دقائق' : ' دقيقة')
+const weekdays = english
+  ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  : ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const shortDays = english ? weekdays.map(name => name.slice(0, 3)) : ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
+const dateLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+function minutesText(n: number) {
+  if (english) return n + (n === 1 ? ' minute' : ' minutes')
+  return n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتان' : n + (n < 11 ? ' دقائق' : ' دقيقة')
+}
 
 function dayLabel(a: Alarm) {
-  if (a.snoozedUntil) return 'غفوة حتى ' + new Date(a.snoozedUntil).toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })
-  if (a.missedAt) return 'فات الموعد في ' + shortDate.format(a.missedAt)
-  if (a.days.length === 7) return 'كل يوم'
-  if (a.days.length) return weekdayOrder.filter(d => a.days.includes(d)).map(d => weekdays[d]).join('، ')
+  if (a.snoozedUntil) return t('غفوة حتى ', 'Snoozed until ') + new Date(a.snoozedUntil).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+  if (a.missedAt) return t('فات الموعد في ', 'Missed on ') + shortDate.format(a.missedAt)
+  if (a.days.length === 7) return t('كل يوم', 'Every day')
+  if (a.days.length) return weekdayOrder.filter(d => a.days.includes(d)).map(d => weekdays[d]).join(t('، ', ', '))
   return shortDate.format(alarmAt(a))
 }
 
@@ -133,9 +139,9 @@ function useAlarmScheduler(value: Alarm[], onChange: Props['onChange']) {
 
 function Time({ time }: { time: string }) {
   const hour = Number(time.slice(0, 2))
-  return <span className="alarm-time" dir="rtl">
+  return <span className="alarm-time" dir={dir}>
     <b dir="ltr">{String(hour % 12 || 12).padStart(2, '0')}{time.slice(2, 5)}</b>
-    <small>{hour < 12 ? 'ص' : 'م'}</small>
+    <small>{hour < 12 ? t('ص', 'AM') : t('م', 'PM')}</small>
   </span>
 }
 
@@ -147,15 +153,15 @@ function Banner({ next }: { next?: Alarm }) {
   }, [])
   const target = new Date(next ? alarmAt(next) : now)
   const minutes = Math.ceil((+target - now) / 60_000)
-  const countdown = !next ? '' : minutes < 2 ? 'خلال دقيقة' : minutes < 60 ? 'بعد ' + minutesText(minutes) : ''
+  const countdown = !next ? '' : minutes < 2 ? t('خلال دقيقة', 'In under a minute') : minutes < 60 ? t('بعد ', 'In ') + minutesText(minutes) : ''
   return <section className="alarm-banner">
     <div className="alarm-banner-copy">
       <div className="alarm-kicker">{next ? <AlarmClock size={18}/> : <Clock3 size={18}/>}
-        {next ? 'المنبّه القادم' : 'الوقت الآن'}
+        {next ? t('المنبّه القادم', 'Next alarm') : t('الوقت الآن', 'Current time')}
       </div>
       <Time time={target.toTimeString().slice(0, 5)}/>
       <div className="alarm-when">{dateLabel.format(target)}{countdown && ' · ' + countdown}</div>
-      {next && <strong dir="auto">{next.title || 'منبّه'}</strong>}
+      {next && <strong dir="auto">{next.title || t('منبّه', 'Alarm')}</strong>}
     </div>
     <svg className="alarm-hills" viewBox="0 0 480 210" aria-hidden="true">
       <circle cx="182" cy="119" r="74" fill="#ffca83" opacity=".24"/>
@@ -178,9 +184,9 @@ function Popup({ title, close, children }: { title: string; close?: () => void; 
     el.showModal()
     return () => el.close()
   }, [])
-  return <dialog ref={dialog} dir="rtl" className="alarm-dialog" aria-label={title}
+  return <dialog ref={dialog} dir={dir} className="alarm-dialog" aria-label={title}
     onCancel={e => { e.preventDefault(); close?.() }}>
-    {close && <header><h2>{title}</h2><button className="alarm-icon" aria-label="إغلاق" onClick={close}><X size={19}/></button></header>}
+    {close && <header><h2>{title}</h2><button className="alarm-icon" aria-label={t('إغلاق', 'Close')} onClick={close}><X size={19}/></button></header>}
     {children}
   </dialog>
 }
@@ -206,88 +212,88 @@ function EditAlarm({ initial, editing, paused, save, close, notes }: {
     e.preventDefault()
     const now = Date.now()
     if (!isAlarm(draft) || alarmAt(draft) <= now && !draft.days.length) {
-      setError('اختَر تاريخًا ووقتًا في المستقبل.')
+      setError(t('اختَر تاريخًا ووقتًا في المستقبل.', 'Choose a future date and time.'))
       return
     }
     startAudio()
-    save(arm({ ...draft, title: draft.title.trim() || 'منبّه' }, true, now))
+    save(arm({ ...draft, title: draft.title.trim() || t('منبّه', 'Alarm') }, true, now))
   }
   const toggleDay = (day: number) => update({
     days: draft.days.includes(day) ? draft.days.filter(d => d !== day) : [...draft.days, day],
   })
   const safeDate = draft.date && draft.time && Number.isFinite(alarmAt(draft))
-  return <Popup title={editing ? 'تعديل المنبّه' : 'منبّه جديد'} close={close}>
+  return <Popup title={editing ? t('تعديل المنبّه', 'Edit alarm') : t('منبّه جديد', 'New alarm')} close={close}>
     <form className="alarm-form" onSubmit={submit}>
       <div className="alarm-pair">
-        <label>الوقت
+        <label>{t('الوقت', 'Time')}
           <input className="alarm-clock-input" dir="ltr" type="time" value={draft.time} required
             onChange={e => {
               const time = e.target.value
               update({ time, date: pickedDate || !time ? draft.date : nearestDate(time, Date.now()) })
             }}/>
         </label>
-        <label>{draft.days.length ? 'بداية التكرار' : 'التاريخ'}
+        <label>{draft.days.length ? t('بداية التكرار', 'Start date') : t('التاريخ', 'Date')}
           <input type="date" dir="ltr" value={draft.date} required max="9999-12-31"
             onChange={e => { setPickedDate(true); update({ date: e.target.value }) }}/>
         </label>
       </div>
-      <label>اسم المنبّه
-        <input dir="auto" type="text" maxLength={100} value={draft.title} placeholder="منبّه"
+      <label>{t('اسم المنبّه', 'Alarm name')}
+        <input dir="auto" type="text" maxLength={100} value={draft.title} placeholder={t('منبّه', 'Alarm')}
           onChange={e => update({ title: e.target.value })}/>
       </label>
-      <label>الملاحظة المرتبطة
+      <label>{t('الملاحظة المرتبطة', 'Linked note')}
         <select value={draft.noteId||''} onChange={e=>update({noteId:e.target.value||undefined})}>
-          <option value="">بدون رابط</option>
-          {draft.noteId&&!notes.some(n=>n.id===draft.noteId)&&<option value={draft.noteId}>ملاحظة غير متاحة</option>}
+          <option value="">{t('بدون رابط', 'No linked note')}</option>
+          {draft.noteId&&!notes.some(n=>n.id===draft.noteId)&&<option value={draft.noteId}>{t('ملاحظة غير متاحة', 'Note unavailable')}</option>}
           {notes.map(n=><option key={n.id} value={n.id}>{n.title}</option>)}
         </select>
       </label>
       <div className="alarm-repeat">
         <div className="alarm-inline">
-          <span>التكرار</span>
+          <span>{t('التكرار', 'Repeat')}</span>
           <button type="button" className="alarm-link" onClick={() => update({ days: draft.days.length === 7 ? [] : [...weekdayOrder] })}>
-            {draft.days.length === 7 ? 'مرة واحدة' : 'كل يوم'}
+            {draft.days.length === 7 ? t('مرة واحدة', 'Once') : t('كل يوم', 'Every day')}
           </button>
         </div>
-        <div className="alarm-days" role="group" aria-label="أيام التكرار">
+        <div className="alarm-days" role="group" aria-label={t('أيام التكرار', 'Repeat on')}>
           {weekdayOrder.map(d => <button key={d} type="button" aria-label={weekdays[d]} aria-pressed={draft.days.includes(d)}
             onClick={() => toggleDay(d)}>{shortDays[d]}</button>)}
         </div>
-        <small>{draft.days.length === 0 ? 'مرة واحدة' : safeDate ? 'أول رنين يوم ' + dateLabel.format(alarmAt(draft)) : 'اختر التاريخ والوقت'}</small>
+        <small>{draft.days.length === 0 ? t('مرة واحدة', 'Once') : safeDate ? t('أول رنين يوم ', 'First alarm on ') + dateLabel.format(alarmAt(draft)) : t('اختر التاريخ والوقت', 'Choose a date and time')}</small>
       </div>
       <div className="alarm-pair">
         <div>
-          <label htmlFor="alarm-sound">النغمة</label>
+          <label htmlFor="alarm-sound">{t('النغمة', 'Sound')}</label>
           <div className="alarm-tone">
             <select id="alarm-sound" value={draft.sound} onChange={e => update({ sound: e.target.value as Melody })}>
               {Object.entries(melodies).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
-            <button type="button" aria-label={preview ? 'إيقاف المعاينة' : 'معاينة النغمة'}
+            <button type="button" aria-label={preview ? t('إيقاف المعاينة', 'Stop preview') : t('معاينة النغمة', 'Preview sound')}
               onClick={() => { if (!preview) startAudio(); setPreview(!preview) }}>
               {preview ? <Square size={14} fill="currentColor"/> : <Play size={15} fill="currentColor"/>}
             </button>
           </div>
         </div>
-        <label>مدة الغفوة
+        <label>{t('مدة الغفوة', 'Snooze duration')}
           <select value={draft.snooze} onChange={e => update({ snooze: Number(e.target.value) })}>
-            {[0, 1, 3, 5, 10, 15, 20, 30].map(n => <option key={n} value={n}>{n ? minutesText(n) : 'بدون غفوة'}</option>)}
+            {[0, 1, 3, 5, 10, 15, 20, 30].map(n => <option key={n} value={n}>{n ? minutesText(n) : t('بدون غفوة', 'Off')}</option>)}
           </select>
         </label>
       </div>
       <label className="alarm-volume"><Volume2 size={18}/>
-        <input type="range" aria-label="مستوى الصوت" min={1} max={100} dir="ltr" value={draft.volume}
+        <input type="range" aria-label={t('مستوى الصوت', 'Volume')} min={1} max={100} dir="ltr" value={draft.volume}
           onChange={e => update({ volume: Number(e.target.value) })}/>
         <span dir="ltr">{draft.volume}%</span>
       </label>
       <div className="alarm-inline">
-        <span>رفع الصوت تدريجيًا</span>
-        <button type="button" role="switch" aria-checked={draft.gradual} aria-label="رفع الصوت تدريجيًا" className="alarm-switch"
+        <span>{t('رفع الصوت تدريجيًا', 'Gradually increase volume')}</span>
+        <button type="button" role="switch" aria-checked={draft.gradual} aria-label={t('رفع الصوت تدريجيًا', 'Gradually increase volume')} className="alarm-switch"
           onClick={() => update({ gradual: !draft.gradual })}/>
       </div>
       {error && <span className="alarm-error" role="alert">{error}</span>}
       <footer>
-        <button type="submit" className="alarm-primary"><Check size={17}/>حفظ المنبّه</button>
-        <button type="button" className="alarm-secondary" onClick={close}>إلغاء</button>
+        <button type="submit" className="alarm-primary"><Check size={17}/>{t('حفظ المنبّه', 'Save alarm')}</button>
+        <button type="button" className="alarm-secondary" onClick={close}>{t('إلغاء', 'Cancel')}</button>
       </footer>
     </form>
   </Popup>
@@ -308,17 +314,17 @@ function Ringing({ alarm, done, open }: { alarm: Alarm; done: (snooze: boolean) 
     ctx.addEventListener('statechange', check)
     return () => { stop(); ctx.removeEventListener('statechange', check) }
   }, [alarm])
-  return <Popup title="رنين المنبّه">
+  return <Popup title={t('رنين المنبّه', 'Alarm ringing')}>
     <div className="alarm-ringing">
       <span className="alarm-bell"><BellRing size={32}/></span>
       <Time time={new Date(alarm.ringingAt!).toTimeString().slice(0, 5)}/>
       <h2 dir="auto">{alarm.title}</h2>
-      {open&&<button className="alarm-link" onClick={()=>{done(false);open()}}><FileText size={16}/> إيقاف وفتح الملاحظة</button>}
-      {blocked && <button className="alarm-link" onClick={startAudio}>تشغيل النغمة</button>}
+      {open&&<button className="alarm-link" onClick={()=>{done(false);open()}}><FileText size={16}/>{t('إيقاف وفتح الملاحظة', 'Dismiss and open note')}</button>}
+      {blocked && <button className="alarm-link" onClick={startAudio}>{t('تشغيل النغمة', 'Play sound')}</button>}
       {!!alarm.snooze && <button className="alarm-primary" onClick={() => done(true)}>
-        <MoonStar size={18}/>غفوة لمدة {minutesText(alarm.snooze)}
+        <MoonStar size={18}/>{t('غفوة لمدة', 'Snooze for')} {minutesText(alarm.snooze)}
       </button>}
-      <button className={alarm.snooze ? 'alarm-secondary' : 'alarm-primary'} onClick={() => done(false)}>إيقاف المنبّه</button>
+      <button className={alarm.snooze ? 'alarm-secondary' : 'alarm-primary'} onClick={() => done(false)}>{t('إيقاف المنبّه', 'Dismiss alarm')}</button>
     </div>
   </Popup>
 }
@@ -339,21 +345,21 @@ export default function Alarms({ value, onChange, visible, request, onRequestHan
   const replace = (alarm: Alarm) => onChange(value.map(a => a.id === alarm.id ? alarm : a))
   const editing = !!draft && value.some(a => a.id === draft.id)
   return <>
-    {visible && <div className="alarms" dir="rtl">
+    {visible && <div className="alarms" dir={dir}>
       <div className="alarm-page">
         <Banner next={ordered.find(a => a.enabled)}/>
         <div className="alarm-inline alarm-list-header">
-          <h2>كل المنبّهات</h2>
-          <button className="alarm-primary" onClick={() => setDraft(newAlarm())}><Plus size={18}/>منبّه جديد</button>
+          <h2>{t('كل المنبّهات', 'All alarms')}</h2>
+          <button className="alarm-primary" onClick={() => setDraft(newAlarm())}><Plus size={18}/>{t('منبّه جديد', 'New alarm')}</button>
         </div>
         {!value.length && <div className="alarm-empty">
           <AlarmClockPlus size={35} strokeWidth={1.6}/>
-          <h3>لا توجد منبّهات بعد</h3>
-          <p>أضف منبّهًا لمرة واحدة أو اختر أيام التكرار ونغمتك المفضّلة.</p>
+          <h3>{t('لا توجد منبّهات بعد', 'No alarms yet')}</h3>
+          <p>{t('أضف منبّهًا لمرة واحدة أو اختر أيام التكرار ونغمتك المفضّلة.', 'Set a one-time alarm or choose repeat days and a sound you like.')}</p>
         </div>}
         <div className="alarm-list">
           {ordered.map(a => <div key={a.id} className="alarm-row" data-enabled={a.enabled}>
-            <button className="alarm-edit" aria-label={'تعديل ' + a.title} onClick={() => setDraft(arm(a, true, Date.now()))}>
+            <button className="alarm-edit" aria-label={t('تعديل ', 'Edit ') + a.title} onClick={() => setDraft(arm(a, true, Date.now()))}>
               <Time time={a.time}/>
               <span className="alarm-details"><strong dir="auto">{a.title}</strong>
                 <span className={a.missedAt ? 'alarm-error' : ''}>{dayLabel(a)}</span>
@@ -362,19 +368,19 @@ export default function Alarms({ value, onChange, visible, request, onRequestHan
               <Pencil size={15} className="alarm-pencil"/>
             </button>
             <div className="alarm-actions">
-              {a.noteId&&notes.some(n=>n.id===a.noteId)&&<button className="alarm-icon" aria-label={'فتح ملاحظة '+a.title} title="فتح الملاحظة" onClick={()=>openNote(a.noteId!)}><FileText size={17}/></button>}
-              <button className="alarm-switch" role="switch" aria-checked={a.enabled} aria-label={'تفعيل ' + a.title}
+              {a.noteId&&notes.some(n=>n.id===a.noteId)&&<button className="alarm-icon" aria-label={t('فتح ملاحظة ', 'Open note for ')+a.title} title={t('فتح الملاحظة', 'Open note')} onClick={()=>openNote(a.noteId!)}><FileText size={17}/></button>}
+              <button className="alarm-switch" role="switch" aria-checked={a.enabled} aria-label={t('تفعيل ', 'Enable ') + a.title}
                 onClick={() => replace(arm(a, !a.enabled, Date.now()))}/>
-              <button className="alarm-icon" aria-label={'نسخ ' + a.title} title="نسخ" onClick={() => setDraft({ ...arm(a, true, Date.now()), id: crypto.randomUUID() })}>
+              <button className="alarm-icon" aria-label={t('نسخ ', 'Duplicate ') + a.title} title={t('نسخ', 'Duplicate')} onClick={() => setDraft({ ...arm(a, true, Date.now()), id: crypto.randomUUID() })}>
                 <Copy size={17}/>
               </button>
-              <button className="alarm-icon alarm-delete" aria-label={'حذف ' + a.title} title="حذف" onClick={() => setDeleting(a)}><Trash2 size={17}/></button>
+              <button className="alarm-icon alarm-delete" aria-label={t('حذف ', 'Delete ') + a.title} title={t('حذف', 'Delete')} onClick={() => setDeleting(a)}><Trash2 size={17}/></button>
             </div>
           </div>)}
         </div>
         <p className="alarm-hint">{window.nasaq
-          ? 'اترك الجهاز مستيقظًا ونسق قيد التشغيل، حتى لو كان في الخلفية.'
-          : 'اترك هذه الصفحة مفتوحة والجهاز مستيقظًا لسماع المنبّهات.'}</p>
+          ? t('اترك الجهاز مستيقظًا ونسق قيد التشغيل، حتى لو كان في الخلفية.', 'Keep your device awake and Nasaq running in the background to hear alarms.')
+          : t('اترك هذه الصفحة مفتوحة والجهاز مستيقظًا لسماع المنبّهات.', 'Keep this page open and your device awake to hear alarms.')}</p>
       </div>
     </div>}
     {draft && <EditAlarm key={draft.id} initial={draft} editing={editing} paused={!!active} notes={notes}
@@ -383,14 +389,14 @@ export default function Alarms({ value, onChange, visible, request, onRequestHan
         else onChange([...value, alarm])
         setDraft(null)
       }}/>}
-    {deleting && <Popup title="حذف المنبّه؟" close={() => setDeleting(null)}>
-      <p className="alarm-delete-message">سيُحذف منبّه «{deleting.title}» نهائيًا.</p>
+    {deleting && <Popup title={t('حذف المنبّه؟', 'Delete alarm?')} close={() => setDeleting(null)}>
+      <p className="alarm-delete-message">{t('سيُحذف منبّه «', 'The alarm “')}<bdi>{deleting.title}</bdi>{t('» نهائيًا.', '” will be permanently deleted.')}</p>
       <footer>
         <button className="alarm-primary alarm-danger" onClick={() => {
           onChange(value.filter(a => a.id !== deleting.id))
           setDeleting(null)
-        }}>حذف</button>
-        <button className="alarm-secondary" onClick={() => setDeleting(null)}>إلغاء</button>
+        }}>{t('حذف', 'Delete')}</button>
+        <button className="alarm-secondary" onClick={() => setDeleting(null)}>{t('إلغاء', 'Cancel')}</button>
       </footer>
     </Popup>}
     {active && <Ringing key={active.id} alarm={active} done={snooze => replace(finishAlarm(active, snooze, Date.now()))}

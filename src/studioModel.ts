@@ -1,4 +1,5 @@
-import {asDate,dayKey,isDay,occurs,shiftDay,timeKey,type CalendarData,type CalendarEvent} from './calendarModel.ts'
+import {asDate,dayKey,isDay,occurs,shiftDay,timeKey,calendarName,type CalendarData,type CalendarEvent} from './calendarModel.ts'
+import {t} from './i18n.ts'
 import {alarmAt,type Alarm} from './alarmModel.ts'
 import type {Board,Tile} from './model'
 
@@ -126,10 +127,11 @@ export function score(title:string,body:string,query:string) {
 const commands = new Map<string,CaptureKind>([
   ['مهمه','task'],['انجز','task'],['task','task'],
   ['ملاحظه','note'],['فكره','note'],['note','note'],
-  ['موعد','event'],['حدث','event'],['event','event'],
+  ['موعد','event'],['حدث','event'],['event','event'],['reminder','alarm'],
   ['فكرني','alarm'],['ذكرني','alarm'],['تذكير','alarm'],['نبهني','alarm'],['تنبيه','alarm'],['منبه','alarm'],['alarm','alarm']
 ])
 const weekdays=['الاحد','الاثنين','الثلاثاء','الاربعاء','الخميس','الجمعه','السبت']
+const weekNames=['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
 const pm=/^(?:م|مساء|مسا|مساءا|بالليل|بليل|العصر|عصرا|ظهر|الظهر|ظهرا|pm)$/
 const am=/^(?:ص|صباح|الصبح|صباحا|am)$/
 const numbers=new Map<string,number>([
@@ -143,7 +145,8 @@ const clockKey=(d:Date)=>timeKey(d.getHours()*60+d.getMinutes())
 export function parseCapture(text:string,fallback:CaptureKind,now:Date,selectedDay?:string,lockKind=false):Capture {
   const raw=text.trim().split(/\s+/)
   const words=raw.map(w=>normalize(w).replace(/^[،,]+|[،,:.]+$/g,''))
-  const implied=lockKind?undefined:commands.get(words[0])
+  const remind=words[0]==='remind'&&words[1]==='me'
+  const implied=lockKind?undefined:remind?'alarm':commands.get(words[0])
   const kind=implied??fallback
   const today=dayKey(now)
   const result:Capture={kind,title:text.trim(),day:selectedDay||today,time:'09:00',explicitDay:false,explicitTime:false}
@@ -153,7 +156,7 @@ export function parseCapture(text:string,fallback:CaptureKind,now:Date,selectedD
   }
   const used=new Set<number>()
   function take(at:number,length=1){for(let i=at;i<at+length;i++)used.add(i)}
-  if(implied)take(0)
+  if(implied)take(0,remind?2:1)
   const timed=kind==='event'||kind==='alarm'
   let relative=false
   for(let i=0;i<words.length;i++){
@@ -168,10 +171,11 @@ export function parseCapture(text:string,fallback:CaptureKind,now:Date,selectedD
       if(parts[2].length===4)parts.reverse()
       const date=parts.map(v=>v.padStart(2,'0')).join('-')
       if(result.explicitDay||!isDay(date))result.error='date'
-      else {result.day=date;result.explicitDay=true;take(i);if(words[i-1]==='يوم')take(i-1)}
+      else {result.day=date;result.explicitDay=true;take(i);if(words[i-1]==='يوم'||words[i-1]==='on')take(i-1)}
       continue
-    }else if(weekdays.includes(word)){
-      delta=(weekdays.indexOf(word)-now.getDay()+7)%7||7
+    }else if(weekdays.includes(word)||weekNames.includes(word)){
+      delta=(Math.max(weekdays.indexOf(word),weekNames.indexOf(word))-now.getDay()+7)%7||7
+      if(words[i-1]==='next')take(i-1)
       if(['القادم','القادمه','الجاي','الجايه'].includes(next))width++
     }
     if(delta!==undefined){
@@ -179,7 +183,8 @@ export function parseCapture(text:string,fallback:CaptureKind,now:Date,selectedD
       else{
         result.day=dayKey(shiftDay(now,delta));result.explicitDay=true
         take(i,width)
-        if(words[i-1]==='يوم')take(i-1)
+        if(words[i-2]==='on'&&words[i-1]==='next')take(i-2)
+        if(words[i-1]==='يوم'||words[i-1]==='on')take(i-1)
       }
       continue
     }
@@ -244,6 +249,7 @@ export function parseCapture(text:string,fallback:CaptureKind,now:Date,selectedD
     if(dayKey(wall)!==result.day||clockKey(wall)!==result.time)result.error='time'
   }
   result.title=raw.filter((_,i)=>!used.has(i)).join(' ').replace(/^[،,:\s]+|[،,\s]+$/g,'')
+  if(implied&&remind)result.title=result.title.replace(/^to\s+/i,'')
   return result
 }
 
@@ -276,11 +282,11 @@ export function agenda(calendar:CalendarData,alarms:Alarm[],day:string):Entry[]{
   const result:Entry[]=[]
   for(const event of calendar.events){
     const c=visible.get(event.calendarId)
-    if(c&&occurs(event,date))result.push({id:event.id,title:event.title,time:event.allDay?'':event.start,color:event.color||c.color,label:c.name,noteId:event.noteId,event})
+    if(c&&occurs(event,date))result.push({id:event.id,title:event.title,time:event.allDay?'':event.start,color:event.color||c.color,label:calendarName(c),noteId:event.noteId,event})
   }
   for(const alarm of alarms){
     const time=alarmDay(alarm,day)
-    if(time)result.push({id:alarm.id,title:alarm.title,time,color:'#cc6b31',label:'منبّه',noteId:alarm.noteId||'',alarm})
+    if(time)result.push({id:alarm.id,title:alarm.title,time,color:'#cc6b31',label:t('منبّه','Alarm'),noteId:alarm.noteId||'',alarm})
   }
   return result.sort((a,b)=>a.time.localeCompare(b.time))
 }

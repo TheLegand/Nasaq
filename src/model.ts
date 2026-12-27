@@ -1,3 +1,4 @@
+import {t} from './i18n.ts'
 import type { Node, Edge } from '@xyflow/react'
 import { defaultCalendar, type CalendarData } from './calendarModel'
 import type { Alarm } from './alarmModel'
@@ -39,27 +40,27 @@ export function board(title:string,icon:string):Board{
   return {id:uid(),title,icon,nodes:[],edges:[],bg:'dots'}
 }
 
-const tasks = ['حجز تذاكر الطيران','تأكيد حجز الفندق','شراء شريحة إنترنت','تجهيز حقيبة السفر']
+const tasks = [t('حجز تذاكر الطيران','Book flights'),t('تأكيد حجز الفندق','Confirm hotel booking'),t('شراء شريحة إنترنت','Buy a data SIM'),t('تجهيز حقيبة السفر','Pack my suitcase')]
 function trip():Board {
   const nodes = [
-    tile('trip',350,146,310,244,{title:'رحلة اليابان',icon:'japan',cover:'./fuji.webp',html:'<p>5 – 16 أبريل 2027</p>'}),
-    tile('places',749,15,258,197,{title:'أماكن للزيارة',icon:'pin',color:palette[2],ink:'#1a966e',
-      html:'<ul><li><p><strong>طوكيو</strong> – برج سكاي تري</p></li><li><p><a href="#note-kyoto">كيوتو</a> – غابة الخيزران</p></li><li><p><strong>أوساكا</strong> – قلعة أوساكا</p></li><li><p><strong>نارا</strong> – حديقة الغزلان</p></li></ul>'}),
-    tile('money',20,20,245,185,{title:'الميزانية',icon:'wallet',color:palette[1],ink:'#7855d6',
-      html:'<p>الطيران <strong>$850</strong></p><p>الإقامة <strong>$600</strong></p><p>الأكل والمواصلات <strong>$400</strong></p><hr><p>الإجمالي <strong>$1,850</strong></p>'}),
-    tile('kyoto',27,323,236,210,{kind:'photo',title:'شوارع كيوتو',cover:'./kyoto.webp',frame:true,rotate:-5}),
-    tile('packing',748,314,259,200,{title:'تجهيزات السفر',icon:'check',color:palette[4],ink:'#df5977',
+    tile('trip',350,146,310,244,{title:t('رحلة اليابان','Trip to Japan'),icon:'japan',cover:'./fuji.webp',html:t('<p>5 – 16 أبريل 2027</p>','<p>April 5–16, 2027</p>')}),
+    tile('places',749,15,258,197,{title:t('أماكن للزيارة','Places to visit'),icon:'pin',color:palette[2],ink:'#1a966e',
+      html:t('<ul><li><p><strong>طوكيو</strong> – برج سكاي تري</p></li><li><p><a href="#note-kyoto">كيوتو</a> – غابة الخيزران</p></li><li><p><strong>أوساكا</strong> – قلعة أوساكا</p></li><li><p><strong>نارا</strong> – حديقة الغزلان</p></li></ul>','<ul><li><p><strong>Tokyo</strong> – Skytree</p></li><li><p><a href="#note-kyoto">Kyoto</a> – Bamboo grove</p></li><li><p><strong>Osaka</strong> – Osaka Castle</p></li><li><p><strong>Nara</strong> – Deer park</p></li></ul>')}),
+    tile('money',20,20,245,185,{title:t('الميزانية','Budget'),icon:'wallet',color:palette[1],ink:'#7855d6',
+      html:t('<p>الطيران <strong>$850</strong></p><p>الإقامة <strong>$600</strong></p><p>الأكل والمواصلات <strong>$400</strong></p><hr><p>الإجمالي <strong>$1,850</strong></p>','<p>Flights <strong>$850</strong></p><p>Hotels <strong>$600</strong></p><p>Food and travel <strong>$400</strong></p><hr><p>Total <strong>$1,850</strong></p>')}),
+    tile('kyoto',27,323,236,210,{kind:'photo',title:t('شوارع كيوتو','Streets of Kyoto'),cover:'./kyoto.webp',frame:true,rotate:-5}),
+    tile('packing',748,314,259,200,{title:t('تجهيزات السفر','Travel checklist'),icon:'check',color:palette[4],ink:'#df5977',
       html:'<ul data-type="taskList">'+tasks.map((task,i)=>'<li data-type="taskItem" data-checked="'+(i<2)+'"><label><input type="checkbox" '+(i<2?'checked':'')+'><span></span></label><div><p>'+task+'</p></div></li>').join('')+'</ul>'}),
-    tile('food',363,463,284,121,{title:'أكلات لازم أجرّبها',icon:'bowl',color:palette[3],ink:'#d38a15',html:'<p>رامن، سوشي، تاكوياكي، وآيس كريم <span style="color:#287d44"><strong>الماتشا</strong></span> في كيوتو!</p>'}),
+    tile('food',363,463,284,121,{title:t('أكلات لازم أجرّبها','Foods to try'),icon:'bowl',color:palette[3],ink:'#d38a15',html:t('<p>رامن، سوشي، تاكوياكي، وآيس كريم <span style="color:#287d44"><strong>الماتشا</strong></span> في كيوتو!</p>','<p>Ramen, sushi, takoyaki and <span style="color:#287d44"><strong>matcha</strong></span> ice cream in Kyoto!</p>')}),
     tile('plane',381,0,231,103,{kind:'plane',ink:'#7265d9'}),
   ]
   const wires = [['places','r1','l','#68bf9e'],['money','l1','r','#b097f7'],['kyoto','l2','r','#79adf4'],['packing','r2','l','#f793a9'],['food','b','t','#efb24e']]
   const edges:Wire[] = wires.map(([target,sourceHandle,targetHandle,color])=>({id:'to'+target,type:'wire',source:'trip',target,sourceHandle,targetHandle,data:{color}}))
-  return {...board('رحلة اليابان','plane'),id:'japan',nodes,edges,favorite:true}
+  return {...board(t('رحلة اليابان','Trip to Japan'),'plane'),id:'japan',nodes,edges,favorite:true}
 }
 
 export function fresh():Space{
-  const goals=board('أهدافي الشخصية','target')
-  goals.nodes=[tile('goals',0,0,258,159,{title:'عاداتي اليومية',icon:'star',color:palette[3],html:'<ul><li><p>قراءة عشر صفحات</p></li><li><p>المشي لمدة نصف ساعة</p></li><li><p>كتابة اليوميات</p></li></ul>'})]
-  return {version:1, boards:[trip(),goals,board('أفكار المشاريع','idea')],active:'japan',calendar:defaultCalendar,alarms:[],tray:true,accent:'#6356e6'}
+  const goals=board(t('أهدافي الشخصية','Personal goals'),'target')
+  goals.nodes=[tile('goals',0,0,258,159,{title:t('عاداتي اليومية','Daily habits'),icon:'star',color:palette[3],html:t('<ul><li><p>قراءة عشر صفحات</p></li><li><p>المشي لمدة نصف ساعة</p></li><li><p>كتابة اليوميات</p></li></ul>','<ul><li><p>Read ten pages</p></li><li><p>Walk for 30 minutes</p></li><li><p>Write in my journal</p></li></ul>')})]
+  return {version:1, boards:[trip(),goals,board(t('أفكار المشاريع','Project ideas'),'idea')],active:'japan',calendar:defaultCalendar,alarms:[],tray:true,accent:'#6356e6'}
 }

@@ -72,8 +72,9 @@
 .alarm-banner .alarm-time { font-size: 60px; margin-block: 4px }
 .alarm-banner .alarm-time small { font-size: .42em; color: var(--accent) }
 .alarm-when { font-size: 14px; font-weight: 500 }
-.alarm-banner-copy strong { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right }
-.alarm-hills { position: absolute; height: 100%; left: 0; bottom: 0; pointer-events: none }
+.alarm-banner-copy strong { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start }
+.alarm-hills { position: absolute; height: 100%; inset-inline-end: 0; bottom: 0; pointer-events: none }
+.alarms[dir="ltr"] .alarm-hills { transform: scaleX(-1) }
 .alarm-list-header { margin-block: 32px 16px }
 .alarm-empty {
   padding: 44px 20px;
@@ -93,7 +94,8 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 15px;
-  padding: 8px 22px 8px 12px;
+  padding-block: 8px;
+  padding-inline: 22px 12px;
 }
 .alarm-row:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--line)) }
 .alarms .alarm-edit {
@@ -108,7 +110,7 @@
 .alarm-row[data-enabled="false"] .alarm-edit { color: var(--muted) }
 .alarm-details { display: block; flex: 1; min-width: 0; color: var(--muted); font-size: 13px }
 .alarm-details > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.alarm-details strong { font-size: 16px; font-weight: 600; margin-bottom: 3px; text-align: right }
+.alarm-details strong { font-size: 16px; font-weight: 600; margin-bottom: 3px; text-align: start }
 .alarm-row[data-enabled="true"] .alarm-details strong { color: var(--ink) }
 .alarm-melody { color: var(--muted); display: flex; align-items: center; gap: 5px; font-size: 13px; width: 105px }
 .alarm-pencil { color: var(--muted) }
@@ -124,11 +126,11 @@
   position: relative;
   flex-shrink: 0;
 }
-.alarm-actions .alarm-switch { margin-left: 16px }
+.alarm-actions .alarm-switch { margin-inline-end: 16px }
 .alarm-switch::after {
   content: "";
   position: absolute;
-  right: 3px;
+  inset-inline-start: 3px;
   height: 19px;
   width: 19px;
   border-radius: 50%;
@@ -138,6 +140,7 @@
 }
 :is(.alarms, .alarm-dialog) .alarm-switch[aria-checked="true"] { background: var(--accent) }
 .alarm-switch[aria-checked="true"]::after { transform: translateX(-19px) }
+.alarm-switch[aria-checked="true"]:dir(ltr)::after { transform: translateX(19px) }
 
 .alarm-dialog {
   width: min(490px, 94vw);
@@ -202,7 +205,7 @@
   .alarm-banner-copy { max-width: 65% }
   .alarm-row, .alarms .alarm-edit { gap: 12px }
   .alarm-melody, .alarm-pencil { display: none }
-  .alarm-actions .alarm-switch { margin-left: 6px }
+  .alarm-actions .alarm-switch { margin-inline-end: 6px }
 }
 @container (max-width: 545px) {
   .alarm-banner { min-height: 146px; padding: 20px }

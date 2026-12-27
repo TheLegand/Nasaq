@@ -157,7 +157,8 @@
 }
 .ne-find .ne-search {
   flex: 1;
-  margin: 0 0 0 6px;
+  margin: 0;
+  margin-inline-end: 6px;
   max-width: 585px;
   min-width: 0;
   padding-block: 6px;
@@ -197,11 +198,12 @@
 .ne-title::placeholder, .ne-empty .tiptap > p:first-child::before {
   color: color-mix(in srgb, var(--ink) 46%, transparent);
 }
+.ne-overlay[dir=ltr] { --ne-placeholder: 'Start writing… Type / for commands or [[ to link a note.' }
 .ne-empty .tiptap > p:first-child::before {
-  content: 'اكتب أفكارك هنا…  / للأوامر و \2066[[\2069 للربط';
+  content: var(--ne-placeholder, 'اكتب أفكارك هنا…  / للأوامر و \2066[[\2069 للربط');
   pointer-events: none;
   height: 0;
-  float: right;
+  float: inline-start;
 }
 .ne-bottom {
   justify-content: space-between;
@@ -272,7 +274,7 @@
 @media (max-width: 650px), (max-height: 510px) {
   .ne-dialog { width: 100vw; height: 100dvh; border-radius: 0 }
   .ne-top { padding: 6px 9px }
-  .ne-top .ne-tool span, .ne-top [title="ملء الشاشة"], .ne-top [title="تصغير"] { display: none }
+  .ne-top .ne-tool span, .ne-top .ne-tool:has(.ne-resize) { display: none }
   .ne-top .ne-tool .lucide-chevron-down, .ne-top kbd, .ne-top .ne-divider { display: none }
   .ne-top .ne-tool { padding-inline: 7px }
   .ne-find { padding: 7px 9px; gap: 1px }

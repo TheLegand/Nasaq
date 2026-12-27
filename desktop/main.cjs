@@ -21,12 +21,33 @@ let win
 let icon
 let tray
 let quitting = false
+const nativeLabels = {
+  ar: {
+    tooltip: preview ? 'نَسَق · نسخة تجريبية' : 'نَسَق — Nasaq',
+    open: 'فتح نَسَق', quit: 'خروج', alarm: 'منبّه', alarmTitle: 'منبّه نَسَق',
+  },
+  en: {
+    tooltip: preview ? 'Nasaq Preview' : 'Nasaq',
+    open: 'Open Nasaq', quit: 'Quit', alarm: 'Alarm', alarmTitle: 'Nasaq alarm',
+  },
+}
+let labels = nativeLabels.ar
 
 function show() {
   if (!win || win.isDestroyed()) return
   if (win.isMinimized()) win.restore()
   win.show()
   win.focus()
+}
+
+function refreshTrayLabels() {
+  if (!tray) return
+  tray.setToolTip(labels.tooltip)
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: labels.open, click: show },
+    { type: 'separator' },
+    { label: labels.quit, click: () => app.quit() },
+  ]))
 }
 
 function setTray(enabled) {
@@ -38,12 +59,7 @@ function setTray(enabled) {
     return
   }
   tray = new Tray(icon)
-  tray.setToolTip(preview ? 'نَسَق · نسخة تجريبية' : 'نَسَق — Nasaq')
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'فتح نَسَق', click: show },
-    { type: 'separator' },
-    { label: 'خروج', click: () => app.quit() },
-  ]))
+  refreshTrayLabels()
   tray.on('click', show)
   tray.on('balloon-click', show)
 }
@@ -54,6 +70,12 @@ function trusted(event) {
 }
 
 function connectDesktop() {
+  ipcMain.on('nasaq:language', (event, language) => {
+    if (!trusted(event) || (language !== 'ar' && language !== 'en')) return
+    if (labels === nativeLabels[language]) return
+    labels = nativeLabels[language]
+    refreshTrayLabels()
+  })
   ipcMain.on('nasaq:tray', (event, enabled) => {
     if (trusted(event) && typeof enabled === 'boolean') setTray(enabled)
   })
@@ -64,11 +86,11 @@ function connectDesktop() {
     if (!trusted(event) || typeof title !== 'string') return
     show()
     if (!win.isFocused()) win.flashFrame(true)
-    const body = title.slice(0, 100) || 'منبّه'
+    const body = title.slice(0, 100) || labels.alarm
     if (tray) {
-      tray.displayBalloon({ title: 'منبّه نَسَق', content: body, icon, noSound: true })
+      tray.displayBalloon({ title: labels.alarmTitle, content: body, icon, noSound: true })
     } else if (Notification.isSupported()) {
-      const notification = new Notification({ title: 'منبّه نَسَق', body, icon, silent: true })
+      const notification = new Notification({ title: labels.alarmTitle, body, icon, silent: true })
       notification.on('click', show)
       notification.show()
     }

@@ -1,0 +1,147 @@
+// Exercise the packaged application in a fresh, isolated Windows profile.
+const { _electron: electron } = require('playwright')
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const fs = require('node:fs/promises')
+
+const version = require('../package.json').version
+const exe = path.resolve(process.argv[2] || 'release/Nasaq-' + version + '/Nasaq.exe')
+const out = path.resolve('output/english-check')
+
+async function test() {
+  await fs.mkdir(out, { recursive: true })
+  const profile = await fs.mkdtemp(path.join(out, 'profile-'))
+  const app = await electron.launch({
+    executablePath: exe,
+    args: ['--user-data-dir=' + profile, '--mute-audio', '--disable-gpu', '--disable-features=CalculateNativeWinOcclusion'],
+    timeout: 120000,
+  })
+  let page
+  const errors = []
+  try {
+    assert.equal(await app.evaluate(({ app }) => app.getPath('userData')), profile)
+    page = await app.firstWindow({ timeout: 80000 })
+    page.setDefaultTimeout(20000)
+    page.on('pageerror', error => errors.push(error.message))
+    const button = (name, root = page) => root.getByRole('button', { name, exact: true })
+    const click = (name, root) => button(name, root).click()
+    const shot = async name => {
+      await page.mouse.move(5, 5)
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: path.join(out, name + '.png') })
+    }
+    const nav = page.locator('nav')
+    const modal = page.locator('dialog[open]')
+    const trip = page.locator('.react-flow__node[data-id=trip]')
+    const more = page.locator('.react-flow__node[data-id=goals] button.note-more')
+    const editor = page.locator('.ne-dialog')
+    const rich = editor.locator('.rich-text[contenteditable=true]')
+    const language = async (lang, dir) => {
+      await page.locator('html[lang^=' + lang + '] .app').waitFor({ timeout: 50000 })
+      assert.equal(await page.locator('.app').evaluate(e => getComputedStyle(e).direction), dir)
+      assert.equal(await page.evaluate(() => document.documentElement.dir), dir)
+    }
+    const openGoals = async () => {
+      await more.waitFor({ timeout: 40000 })
+      await more.click()
+      await rich.waitFor()
+    }
+
+    await trip.waitFor({ timeout: 55000 })
+    await page.evaluate(() => localStorage.setItem('nasaq-check', 'off'))
+    await language('ar', 'rtl')
+    await click('الإعدادات')
+    await click('English', modal)
+    await language('en', 'ltr')
+    await trip.waitFor()
+    await button('New note').waitFor()
+    for (const name of ['Note map', 'Today', 'Calendar', 'Alarms']) await button(name, nav).waitFor()
+    await shot('map')
+    await page.keyboard.press('Control+j')
+    await page.getByLabel('Quick capture text').fill('Remind me tomorrow at 5:30 pm to check my booking')
+    await click('Review alarm', modal)
+    await modal.locator('.alarm-form').waitFor()
+    assert.equal(await modal.locator('input[type=time]').inputValue(),'17:30')
+    assert.equal(await modal.locator('input[type=text]').inputValue(),'check my booking')
+    await click('Cancel',modal)
+    await modal.waitFor({state:'hidden'})
+    console.log('PASS English reminder preview, local time and title')
+    await click('Settings')
+    await button('العربية', modal).waitFor()
+    assert.equal(await modal.evaluate(e => getComputedStyle(e).direction), 'ltr')
+    await shot('settings')
+    await click('Done', modal)
+    await modal.waitFor({ state: 'hidden' })
+    console.log('PASS Arabic startup, English switch, LTR navigation and settings')
+
+    await click('Personal goals', page.locator('.map-item'))
+    await openGoals()
+    const title = editor.getByLabel('Note title', { exact: true })
+    assert.equal(await title.inputValue(), 'Daily habits')
+    assert.equal(await rich.getAttribute('aria-label'), 'Note content')
+    assert.equal(await rich.evaluate(e => getComputedStyle(e).direction), 'ltr')
+    assert.equal(await rich.locator('li').count(), 3)
+    await shot('editor')
+    const mixedTitle = 'Daily habits · عاداتي ٢٣'
+    const suffix = 'Read a chapter · قراءة فصل جديد'
+    await title.fill(mixedTitle)
+    await rich.press('Control+End')
+    await page.keyboard.insertText(' ' + suffix)
+    await page.locator('.save-mark.ok').waitFor()
+    const body = (await rich.innerText()).trim()
+    assert.ok(body.includes(suffix))
+    await click('Note history', editor)
+    await button('Save version now', modal).waitFor()
+    await shot('history')
+    await click('Close', modal)
+    await modal.waitFor({ state: 'hidden' })
+    await click('Done', editor)
+    await editor.waitFor({ state: 'hidden' })
+    await page.locator('.save-mark.ok').waitFor()
+    await page.reload()
+    await language('en', 'ltr')
+    await openGoals()
+    assert.equal(await title.inputValue(), mixedTitle)
+    assert.equal((await rich.innerText()).trim(), body)
+    await click('Close', editor)
+    await editor.waitFor({ state: 'hidden' })
+    console.log('PASS Daily habits ellipsis, English editor, version history and mixed text across reload')
+
+    await click('Today', nav)
+    await page.locator('.ns-day').waitFor()
+    await shot('today')
+    await click('Calendar', nav)
+    await button('New event').waitFor()
+    await shot('calendar')
+    await click('Alarms', nav)
+    await click('New alarm')
+    await button('Save alarm', modal).waitFor()
+    await shot('alarm')
+    await click('Cancel', modal)
+    await modal.waitFor({ state: 'hidden' })
+    console.log('PASS English daily planner, calendar and alarm dialog')
+
+    await click('Note map', nav)
+    await more.waitFor()
+    await click('Settings')
+    await click('العربية', modal)
+    await language('ar', 'rtl')
+    await button('الإعدادات').waitFor()
+    await openGoals()
+    assert.equal(await editor.getByLabel('عنوان الملاحظة', { exact: true }).inputValue(), mixedTitle)
+    assert.equal((await rich.innerText()).trim(), body)
+    assert.equal(await rich.getAttribute('aria-label'), 'محتوى الملاحظة')
+    assert.equal(await rich.locator('li').count(), 3)
+    await shot('arabic-again')
+    await click('إغلاق', editor)
+    await editor.waitFor({ state: 'hidden' })
+    assert.deepEqual(errors, [])
+    console.log('PASS Arabic restored, original mixed content preserved, no renderer errors')
+  } catch (error) {
+    if (page && !page.isClosed()) await page.screenshot({ path: path.join(out, 'failure.png') }).catch(() => {})
+    if (errors.length) console.error(errors)
+    throw error
+  } finally { await app.close() }
+}
+test().catch(error => { console.error(String(error.stack || error).slice(0, 1200)); process.exitCode = 1 })

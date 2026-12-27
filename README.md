@@ -1,10 +1,12 @@
 # نَسَق · Nasaq
 
-> هذا الفرع معاينة محلية لتجربة «يومي» والبحث والكتابة والجدولة وعرض الخرائط. الإصدارات المرتبطة أدناه تخص النسخة العامة. لبناء المعاينة المعزولة على ويندوز، شغّل `npm ci` ثم `npm run preview:windows`. افتح `release/Nasaq-Preview/Nasaq.exe`. تُحفظ التجربة محليًا في `Nasaq Preview` مع تعطيل فحص التحديثات. راجع [دليل المعاينة](docs/PREVIEW.ar.md) و[خطة التطوير والاختبار](docs/PRODUCT.ar.md).
+**Nasaq 1.2.0 for Windows** supports Arabic and English. To switch to English, select **الإعدادات** (Settings) in the sidebar and choose **English**. The interface reloads and your existing notes and map names stay in their original language. Open a note with its three-dot button. Deleted maps stay in Trash until you restore or permanently delete them.
 
 [![Windows build](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml)
 
-**دفتر ملاحظات مفتوح المصدر بالعربية لويندوز 64 بت.** اربط أفكارك وصورك على خريطة، ونظّم مواعيدك في التقويم، واضبط منبّهًا بنغمة هادئة. تُحفظ بياناتك محليًا، ويمكنك العمل بلا حساب أو اتصال بالإنترنت.
+**دفتر ملاحظات مفتوح المصدر بالعربية والإنجليزية لويندوز 64 بت.** غيّر اللغة من الإعدادات ضمن المظهر. يُحفظ اختيارك على الجهاز، ويظل نص ملاحظاتك كما كتبته. بعد حذف آخر خريطة، يمكنك فتح السلة واستعادتها أو إنشاء خريطة جديدة. تُحفظ بياناتك محليًا ويمكن العمل بلا حساب أو اتصال بالإنترنت.
+
+شغّل `npm run package` بعد تثبيت الحزم، ثم `npm run test:bilingual` لاختبار فتح المحرّر والحذف والاستعادة وتبديل اللغة في ملفات تعريف مؤقتة. لتجربة بيانات منفصلة شغّل `npm run preview:windows` وراجع [دليل المعاينة](docs/PREVIEW.ar.md).
 
 **[تحميل أحدث إصدار](https://github.com/TheLegand/Nasaq/releases/latest)** · [التحقق من التنزيل](#verify) · [البناء من المصدر](#build) · [الإبلاغ عن مشكلة](https://github.com/TheLegand/Nasaq/issues) · [رخصة MIT](LICENSE)
 

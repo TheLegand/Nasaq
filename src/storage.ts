@@ -96,10 +96,11 @@ export function parseBackup(json:string):Space {
   const ids=new Set<string>()
   const idOk=(id:string)=>{valid(str(id)&&/^[\w-]+$/.test(id)&&!ids.has(id)); ids.add(id)}
   valid(v.version===1 && col(v.accent) && typeof v.tray==='boolean' && isCalendar(v.calendar) && Array.isArray(v.alarms)&&v.alarms.every(isAlarm))
-  valid(Array.isArray(v.boards)&&v.boards.some(b=>b.id===v.active&&!b.removed))
+  valid(Array.isArray(v.boards)&&(v.active===''?v.boards.every(b=>!!b.removed):v.boards.some(b=>b.id===v.active&&!b.removed)))
   for(const a of v.alarms)idOk(a.id)
   for(const b of v.boards){
     idOk(b.id)
+    valid(b.removed===undefined||Number.isFinite(b.removed))
     valid(b.journal === undefined || typeof b.journal === 'boolean')
     valid(str(b.title)&&str(b.icon)&&['grid','dots','plain'].includes(b.bg)&&(!b.paper||col(b.paper)))
     b.nodes=b.nodes.map(({id,type,position,width,height,data:d})=>{

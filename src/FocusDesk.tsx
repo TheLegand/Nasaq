@@ -1,3 +1,4 @@
+import {t} from './i18n.ts'
 import {useEffect,useState,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import {Check, FileText, Pause, Play, Square, Timer, Volume2} from 'lucide-react'
@@ -44,7 +45,7 @@ export function FocusDesk({notes,request,handled,open,notify,ringing,editorSlot}
     try{
       if(s)localStorage.setItem(storage,JSON.stringify(s))
       else localStorage.removeItem(storage)
-    }catch{notify('الجلسة تعمل حتى تغلق البرنامج. تعذّر حفظ المؤقّت على الجهاز.')}
+    }catch{notify(t('الجلسة تعمل حتى تغلق البرنامج. تعذّر حفظ المؤقّت على الجهاز.', 'The timer will run until you close the app. It could not be saved on this device.'))}
   }
   function dismiss(){show(false);ask(false)}
   useEffect(()=>{
@@ -61,10 +62,10 @@ export function FocusDesk({notes,request,handled,open,notify,ringing,editorSlot}
     if(!session||!done||!session.until||alerted.current)return
     alerted.current=true
     if(session.until>=born.current&&now-session.until<60000){
-      notify('اكتملت جلسة التركيز. وقت استراحة قصيرة.')
+      notify(t('اكتملت جلسة التركيز. وقت استراحة قصيرة.', 'Focus session complete. Time for a short break.'))
       if(!ringing){
         if(session.chime)ping()
-        window.nasaq?.ring('اكتملت جلسة التركيز')
+        window.nasaq?.ring(t('اكتملت جلسة التركيز', 'Focus session complete'))
       }
     }
     update({...session,until:0})
@@ -79,34 +80,34 @@ export function FocusDesk({notes,request,handled,open,notify,ringing,editorSlot}
   const dock=(label:string)=>
     <button type="button" className={'ns-focus-dock'+(session?' has-session':'')} onClick={()=>{show(true);if(!session)select('')}} title={label} aria-label={label}>
       {done?<Check size={17}/>:paused?<Pause size={16}/>:<Timer size={18}/>}
-      {session&&<bdi dir="ltr">{done?'تمّت':clockFace(ms)}</bdi>}
+      {session&&<bdi dir="ltr">{done?t('تمّت', 'Done'):clockFace(ms)}</bdi>}
     </button>
   return <>
-    {dock('جلسة تركيز')}
-    {editorSlot&&session&&createPortal(dock('مؤقت جلسة التركيز'),editorSlot)}
-    {visible&&<Modal title="جلسة تركيز" close={dismiss}>
+    {dock(t('جلسة تركيز', 'Focus session'))}
+    {editorSlot&&session&&createPortal(dock(t('مؤقت جلسة التركيز', 'Focus timer')),editorSlot)}
+    {visible&&<Modal title={t('جلسة تركيز', 'Focus session')} close={dismiss}>
       <div className="ns-focus-dialog">
         {session?<div className="ns-session-state">
           <div className="ns-clock"><strong dir="ltr" role="timer">{clockFace(ms)}</strong>
-            <span>{done?'اكتملت الجلسة':paused?'متوقفة مؤقتًا':'وقت متبقٍ'}</span></div>
-          <progress value={session.minutes*60000-ms} max={session.minutes*60000} aria-label="تقدّم الجلسة"/>
+            <span>{done?t('اكتملت الجلسة', 'Session complete'):paused?t('متوقفة مؤقتًا', 'Paused'):t('وقت متبقٍ', 'Time remaining')}</span></div>
+          <progress value={session.minutes*60000-ms} max={session.minutes*60000} aria-label={t('تقدّم الجلسة', 'Session progress')}/>
           {session.noteId&&name&&<button className="ns-linked" onClick={()=>{dismiss();open(session.noteId)}}><FileText size={17}/>{name}</button>}
         </div>:<>
-          <div className="ns-clock"><strong dir="ltr">{invalid?'–':clockFace(+duration*60000)}</strong><span>دقيقة تركيز</span></div>
-          <div className="ns-filters ns-presets">{[10,25,45,60].map(m=><button key={m} aria-pressed={+duration===m} onClick={()=>change(String(m))}>{m} د</button>)}</div>
-          <label>مدة مخصّصة بالدقائق<input type="number" min="1" max="180" value={duration} onChange={e=>change(e.target.value)} /></label>
-          <label>الملاحظة<select value={chosen} onChange={e=>select(e.target.value)}><option value="">بدون ملاحظة</option>{notes.filter(i=>i.n.data.kind==='note').map(({n})=><option value={n.id} key={n.id}>{n.data.title||'بدون عنوان'}</option>)}</select></label>
-          <label className="ns-tick"><Volume2 size={16}/> نغمة هادئة عند الانتهاء<input type="checkbox" checked={sound} onChange={e=>chime(e.target.checked)}/></label>
-          {invalid&&<small role="alert">اختر عدد دقائق صحيحًا بين 1 و180.</small>}
+          <div className="ns-clock"><strong dir="ltr">{invalid?'–':clockFace(+duration*60000)}</strong><span>{t('دقيقة تركيز', 'Focus time')}</span></div>
+          <div className="ns-filters ns-presets">{[10,25,45,60].map(m=><button key={m} aria-pressed={+duration===m} onClick={()=>change(String(m))}>{m} {t('د','min')}</button>)}</div>
+          <label>{t('مدة مخصّصة بالدقائق', 'Custom duration in minutes')}<input type="number" min="1" max="180" value={duration} onChange={e=>change(e.target.value)} /></label>
+          <label>{t('الملاحظة', 'Note')}<select value={chosen} onChange={e=>select(e.target.value)}><option value="">{t('بدون ملاحظة', 'No note')}</option>{notes.filter(i=>i.n.data.kind==='note').map(({n})=><option value={n.id} key={n.id}>{n.data.title||t('بدون عنوان', 'Untitled')}</option>)}</select></label>
+          <label className="ns-tick"><Volume2 size={16}/>{t('نغمة هادئة عند الانتهاء','Play a soft chime at the end')}<input type="checkbox" checked={sound} onChange={e=>chime(e.target.checked)}/></label>
+          {invalid&&<small role="alert">{t('اختر عدد دقائق صحيحًا بين 1 و180.', 'Enter a whole number of minutes from 1 to 180.')}</small>}
         </>}
-        {confirm?<><p>إنهاء الجلسة قبل انتهاء الوقت؟</p><div className="modal-actions"><button className="secondary danger" onClick={()=>{update(null);dismiss()}}>نعم، إنهاء</button><button className="secondary" onClick={()=>ask(false)}>إلغاء</button></div></>:
+        {confirm?<><p>{t('إنهاء الجلسة قبل انتهاء الوقت؟', 'End this session early?')}</p><div className="modal-actions"><button className="secondary danger" onClick={()=>{update(null);dismiss()}}>{t('نعم، إنهاء', 'Yes, end session')}</button><button className="secondary" onClick={()=>ask(false)}>{t('إلغاء', 'Cancel')}</button></div></>:
           <div className="modal-actions">
-            {!session?<button className="primary" disabled={invalid} onClick={launch}><Play/>ابدأ الجلسة</button>:
-              done?<><button className="primary" onClick={()=>{select(session.noteId);change(String(session.minutes));update(null)}}>جلسة جديدة</button><button className="secondary" onClick={()=>{update(null);dismiss()}}>تم</button></>:
-              <><button className="primary" onClick={()=>update(paused?resumeSession(session,Date.now()):pauseSession(session,Date.now()))}>{paused?<Play/>:<Pause/>}{paused?'استئناف':'إيقاف مؤقت'}</button>
-              <button className="secondary" onClick={()=>ask(true)}><Square/>إنهاء الجلسة</button></>}
+            {!session?<button className="primary" disabled={invalid} onClick={launch}><Play/>{t('ابدأ الجلسة', 'Start session')}</button>:
+              done?<><button className="primary" onClick={()=>{select(session.noteId);change(String(session.minutes));update(null)}}>{t('جلسة جديدة', 'New session')}</button><button className="secondary" onClick={()=>{update(null);dismiss()}}>{t('تم', 'Done')}</button></>:
+              <><button className="primary" onClick={()=>update(paused?resumeSession(session,Date.now()):pauseSession(session,Date.now()))}>{paused?<Play/>:<Pause/>}{paused?t('استئناف', 'Resume'):t('إيقاف مؤقت', 'Pause')}</button>
+              <button className="secondary" onClick={()=>ask(true)}><Square/>{t('إنهاء الجلسة', 'End session')}</button></>}
           </div>}
-        {!session&&<small>اترك نَسَق يعمل في الخلفية ليصلك التنبيه في وقته.</small>}
+        {!session&&<small>{t('اترك نَسَق يعمل في الخلفية ليصلك التنبيه في وقته.', 'Keep Nasaq running in the background to hear the alert on time.')}</small>}
       </div>
     </Modal>}
   </>
