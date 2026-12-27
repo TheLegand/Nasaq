@@ -7,14 +7,16 @@ import {nodeTypes,edgeTypes,Tools,type Action} from './Tiles'
 import {Properties,Shapes,EdgePropsDialog} from './Properties'
 import {Btn,Swatches} from './ui'
 import {imageData,download} from './images'
+import {Network} from 'lucide-react'
 import '@xyflow/react/dist/style.css'
 import './map.css'
 
 type Mode='select'|'box'|'hand'|'link'|'draw'
-export type MapAPI={newNote:()=>void,exportPNG:()=>Promise<void>,focus:(id:string)=>void}
+export type MapAPI={newNote:()=>void,exportPNG:()=>Promise<void>}
 type Props={
+  viewRequest?:{node?:string},consumed:()=>void,arrange:()=>void,
   ref:Ref<MapAPI>, board:Board, change:(fn:(b:Board)=>Board,group?:string)=>void,
-  open:(id:string)=>void, alarm:(title:string)=>void, notify:(s:string)=>void,
+  open:(id:string)=>void, alarm:(title:string,time?:number,noteId?:string)=>void, notify:(s:string)=>void,
   help:()=>void,full:boolean,toggleFull:()=>void,undo:()=>void,redo:()=>void,canUndo:boolean,canRedo:boolean
 }
 
@@ -128,7 +130,7 @@ export default function NoteMap(props:Props){
   return <ReactFlowProvider><Surface {...props}/></ReactFlowProvider>
 }
 
-function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,redo,canUndo,canRedo}:Props){
+function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,redo,canUndo,canRedo,viewRequest,consumed,arrange}:Props){
   const flow=useReactFlow<Tile,Wire>()
   const stage=useRef<HTMLDivElement>(null)
   const input=useRef<HTMLInputElement>(null)
@@ -197,7 +199,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
     const created=originals.map(n=>{
       // Keep links inside the group local to the new copy. External references stay intact.
       const html=n.data.html.replace(/href="#note-([\w-]+)"/g,(href,id)=>ids.has(id)?'href="#note-'+ids.get(id)+'"':href)
-      return {...tile(ids.get(n.id)!,n.position.x+dx,n.position.y+dy,n.width!,n.height!,{...n.data,html,updated:Date.now(),locked:false}),selected:true}
+      return {...tile(ids.get(n.id)!,n.position.x+dx,n.position.y+dy,n.width!,n.height!,{...n.data,html,journalDay:undefined,updated:Date.now(),locked:false}),selected:true}
     })
     const newLinks=links.map(e=>({...e,id:uid(),source:ids.get(e.source)!,target:ids.get(e.target)!,selected:false}))
     change(b=>({...b,nodes:[...b.nodes.map(n=>n.selected?{...n,selected:false}:n),...created],edges:[...b.edges.map(e=>e.selected?{...e,selected:false}:e),...newLinks]}))
@@ -221,6 +223,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
   }
   const fitNow=useRef(()=>{})
   fitNow.current=()=>fit(0)
+  const [initialized,setInitialized]=useState(false)
   useEffect(()=>{
     const container=stage.current!
     let previous=container.getBoundingClientRect()
@@ -250,8 +253,21 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
   }
   function focus(id:string){
     const n=nodes.find(n=>n.id===id)
-    if(n)void flow.setCenter(n.position.x+n.width!/2,n.position.y+n.height!/2,{zoom:1.12,duration:320})
+    if(!n||!stage.current)return
+    const {width,height}=bounds()
+    const zoom=Math.min(1.12,(width-64)/n.width!,(height-162)/n.height!)
+    void flow.setCenter(n.position.x+n.width!/2,n.position.y+n.height!/2,{zoom:Math.max(.06,zoom),duration:320})
   }
+  // Wait for the new viewport and controlled nodes on cross-board jumps.
+  useEffect(()=>{
+    if(!viewRequest||!initialized)return
+    const frame=requestAnimationFrame(()=>{
+      if(viewRequest.node)focus(viewRequest.node)
+      else fit()
+      consumed()
+    })
+    return()=>cancelAnimationFrame(frame)
+  },[viewRequest,initialized])
   async function exportPNG(){
     if(!nodes.length){notify('أضف عناصر إلى الخريطة أولًا');return}
     const {toPng}=await import('html-to-image')
@@ -264,7 +280,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
       filter:n=>!n.classList||!['react-flow__handle','react-flow__resize-control','tile-actions','note-more','lock-flag','tile-selection-ring','react-flow__nodesselection'].some(c=>n.classList.contains(c))})
     download(result,board.title+'.png')
   }
-  useImperativeHandle(ref,()=>({newNote:()=>insert({kind:'note'}),exportPNG,focus}))
+  useImperativeHandle(ref,()=>({newNote:()=>insert({kind:'note'}),exportPNG}))
   function insert(data:Partial<Card>,w=252,h=176,p?:XYPosition){
     if(!stage.current)return
     const at=p||center()
@@ -321,7 +337,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
       case 'style':props(id);break
       case 'link':switchTool('link');from(id);break
       case 'favorite':patch(id,{favorite:!n.data.favorite});break
-      case 'alarm':alarm(n.data.title);break
+      case 'alarm':alarm(n.data.title,undefined,n.id);break
       case 'remove':remove([id]);break
       case 'toggle':patch(id,{html:payload});break
     }
@@ -409,6 +425,8 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
       <ReactFlow<Tile,Wire> nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
         minZoom={.06} maxZoom={4} defaultViewport={initial} onInit={()=>{
           if(!stage.current)return
+          setInitialized(true)
+          if(viewRequest)return
           const {width,height}=bounds()
           if(!initial||initial.width!==width||initial.height!==height)fit(0)
           else setZoom(initial.zoom)
@@ -494,6 +512,7 @@ function Surface({ref,board,change,open,alarm,notify,help,full,toggleFull,undo,r
       <div className="map-ui bottom-right">
         <div className="bar">
           <Btn className={popover==='paper'?'active':''} title="خلفية الخريطة" onClick={()=>pop(popover==='paper'?null:'paper')}><Grid2X2/></Btn>
+          <Btn title="ترتيب الخريطة" onClick={arrange}><Network/></Btn>
           <Btn title="خريطة مصغرة" className={mini?'active':''} onClick={()=>minimap(!mini)}><MapIcon/></Btn>
           <Btn title={full?'إظهار القوائم':'وضع التركيز'} onClick={toggleFull}>{full?<Minimize/>:<Maximize/>}</Btn>
         </div>

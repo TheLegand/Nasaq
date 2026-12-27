@@ -8,6 +8,7 @@ export type Melody = keyof typeof melodies
 
 export type Alarm = {
   id: string
+  noteId?: string
   title: string
   date: string
   time: string
@@ -44,6 +45,7 @@ export function isAlarm(value: unknown): value is Alarm {
   return validTimestamp(day.getTime()) && day.toISOString().slice(0, 10) === a.date &&
     typeof a.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(a.time) &&
     typeof a.id === 'string' && a.id.length > 0 && typeof a.title === 'string' &&
+    (a.noteId === undefined || (typeof a.noteId === 'string' && /^[\w-]*$/.test(a.noteId))) &&
     Array.isArray(a.days) && a.days.length <= 7 && new Set(a.days).size === a.days.length &&
     a.days.every(d => Number.isInteger(d) && d >= 0 && d <= 6) &&
     typeof a.enabled === 'boolean' && typeof a.gradual === 'boolean' &&

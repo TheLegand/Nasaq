@@ -30,7 +30,7 @@ export function ShapeArt({shape,fill='transparent',stroke='currentColor',w=1.75}
   return <svg viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible" width="100%" height="100%"><path d={paths[shape]} vectorEffect="non-scaling-stroke" fill={fill} stroke={stroke} strokeWidth={w} strokeLinejoin="round"/></svg>
 }
 
-function PlaneArt({ink}:{ink:string}){
+export function PlaneArt({ink}:{ink:string}){
   return <svg width="100%" height="100%" viewBox="0 0 242 104" fill="none" stroke={ink} strokeLinecap="round" strokeLinejoin="round">
     <path d="M5 74C56 91 116 63 92 40C72 21 54 66 100 74C126 80 154 63 177 40" strokeWidth="2.4" strokeDasharray="6 7"/>
     <g transform="rotate(7 203 31)" strokeWidth="2.4">

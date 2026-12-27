@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
 import {
   AlarmClock, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Eye, EyeOff,
-  Link2, Palette, Plus, Repeat2, SlidersHorizontal, Trash2, X,
+  CalendarClock, Link2, Palette, Plus, Repeat2, SlidersHorizontal, Trash2, Undo2, X,
 } from 'lucide-react'
 import {
   asDate, clockText, dayKey, defaultCalendar, minutes, nextReminder, occurs,
-  shiftDay, shiftMonth, startOfWeek, timeKey,
+  shiftDay, shiftMonth, startOfWeek, timeKey, timingConflict,
 } from './calendarModel'
-import type { CalendarData, CalendarEvent, CalendarView, Repeat } from './calendarModel'
+import type { CalendarData, CalendarEvent, CalendarView, Repeat, TimeSlot } from './calendarModel'
 import './calendar.css'
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
   onChange: (data: CalendarData) => void
   notes: { id: string; title: string }[]
   openNote: (id: string) => void
-  addAlarm: (title: string, time: number) => void
+  addAlarm: (title: string, time: number, noteId?: string) => void
 }
 type Item = CalendarEvent & { tint: string; group: string }
 type Day = { date: Date; key: string; items: Item[] }
@@ -49,7 +49,7 @@ function isLight(hex: string) {
   return .2126 * r + .7152 * g + .0722 * b > .18
 }
 
-function makeEvent(d: Date, data: CalendarData, hour?: number): CalendarEvent {
+export function makeEvent(d: Date, data: CalendarData, hour?: number): CalendarEvent {
   const now = new Date()
   const start = hour ?? (dayKey(d) === dayKey(now) ? Math.min(now.getHours() + 1, 23) : 9)
   return {
@@ -318,12 +318,25 @@ function Swatches({ current, change, base }: { current: string; change: (color: 
   </div>
 }
 
+export function Schedule(props: Props & {event:CalendarEvent, close:()=>void}){
+  const {value}=props
+  return <div className={'nc ns-event-wrapper'+(isLight(value.accent)?' nc-light':'')} dir="rtl"
+    style={{'--nc-accent':value.accent} as CSSProperties}>
+    <EventDialog {...props} move={()=>{}}/>
+  </div>
+}
+
 function EventDialog({ value, onChange, event, close, notes, openNote, addAlarm, move }: Props & {
   event: CalendarEvent; close: () => void; move: (d: Date) => void
 }) {
   const [v, set] = useState(event)
   const [confirm, ask] = useState(false)
   const [reminder, remind] = useState(false)
+  const [previousSlot, rememberSlot] = useState<TimeSlot>()
+  const startField = useRef<HTMLInputElement>(null)
+  const overlap = useMemo(() => timingConflict(value, v, new Date()),
+    [value.events, value.calendars, v.id, v.start, v.end, v.day, v.allDay])
+  const time = (key: string) => clockText(key, value.clock)
   const [error, warn] = useState('')
   const editing = value.events.some(e => e.id === event.id)
   const linked = notes.find(n => n.id === v.noteId)
@@ -336,7 +349,13 @@ function EventDialog({ value, onChange, event, close, notes, openNote, addAlarm,
   function patch(changes: Partial<CalendarEvent>) {
     warn('')
     ask(false)
+    if ('start' in changes || 'end' in changes || 'day' in changes || 'allDay' in changes) rememberSlot(undefined)
     set({ ...v, ...changes })
+  }
+  function chooseSlot(slot: TimeSlot) {
+    patch(slot)
+    if (!previousSlot) rememberSlot({ start: v.start, end: v.end })
+    startField.current?.focus({ preventScroll: true })
   }
   function save(e: FormEvent) {
     e.preventDefault()
@@ -352,7 +371,7 @@ function EventDialog({ value, onChange, event, close, notes, openNote, addAlarm,
       calendars: value.calendars.map(c => c.id === draft.calendarId ? { ...c, visible: true } : c) })
     if (!editing || event.day !== draft.day) move(d)
     close()
-    if (alarm) addAlarm(draft.title, alarm)
+    if (alarm) addAlarm(draft.title, alarm, draft.noteId)
   }
   function remove() {
     onChange({ ...value, events: value.events.filter(item => item.id !== event.id) })
@@ -374,9 +393,25 @@ function EventDialog({ value, onChange, event, close, notes, openNote, addAlarm,
         {span && <label>حتى تاريخ<input type="date" required min={v.day} max="9999-12-31" value={v.endDay}
           onChange={e => patch({ endDay: e.target.value })}/></label>}
         {!v.allDay && <div className="nc-pair">
-          <label>من<input type="time" required value={v.start}
+          <label>من<input ref={startField} type="time" required value={v.start}
             onChange={({ target: { value: start } }) => patch({ start, end: start && start >= v.end ? timeKey(Math.min(minutes(start) + 60, 1439)) : v.end })}/></label>
           <label>إلى<input type="time" required value={v.end} onChange={e => patch({ end: e.target.value })}/></label>
+        </div>}
+        {overlap ? <section className="nc-overlap" aria-label="تعارض المواعيد">
+          <div role="status"><CalendarClock/><span>يتداخل مع <strong dir="auto">{overlap.clashes[0].title}</strong>
+            {' '}<bdi>{time(overlap.clashes[0].start)} – {time(overlap.clashes[0].end)}</bdi>
+            {overlap.clashes.length > 1 && ' ومواعيد أخرى'}</span></div>
+          <small>فحص المواعيد الظاهرة في {shortDate.format(asDate(v.day))} فقط. يمكنك الحفظ رغم التداخل.</small>
+          {overlap.alternatives.length > 0 && <div className="nc-free" aria-label="اقتراحات بنفس المدة" role="group">
+            <span>بنفس المدة</span>
+            {overlap.alternatives.map(slot => <button key={slot.start} type="button" onClick={() => chooseSlot(slot)}
+              aria-label={'اختيار من ' + time(slot.start) + ' إلى ' + time(slot.end)}>
+              <bdi>{time(slot.start)} – {time(slot.end)}</bdi>
+            </button>)}
+          </div>}
+        </section> : previousSlot && <div className="nc-rescheduled" role="status">
+          <Check/><span>تم تغيير الوقت. احفظ لتأكيده.</span>
+          <button type="button" onClick={() => chooseSlot(previousSlot)}><Undo2/>تراجع</button>
         </div>}
         <div className="nc-pair">
           <label>التكرار<select value={v.repeat} onChange={e => patch({ repeat: e.target.value as Repeat })}>

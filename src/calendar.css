@@ -216,6 +216,20 @@
 .nc-fields small { font-size: 13px; color: var(--muted); }
 .nc-fields label:not(.nc-check,.nc-picker) { display: grid; min-width: 0; gap: 5px; font-weight: 500; font-size: 13px; }
 .nc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nc-overlap, .nc-rescheduled { padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.65; }
+.nc-overlap { background: color-mix(in srgb, #e6a546 12%, var(--panel)); border: 1px solid #d18b293f; }
+.nc-overlap > div, .nc-rescheduled, .nc-rescheduled button { display: flex; align-items: center; gap: 7px; }
+.nc-overlap bdi { display: inline; }
+.nc-overlap strong { overflow-wrap: anywhere; }
+.nc-overlap > div:first-child { align-items: start; }
+.nc-overlap > div:first-child svg { color: color-mix(in srgb, #d0821a 78%, var(--ink)); margin-top: 2px; }
+.nc-fields .nc-overlap small { display: block; font-size: 12px; color: color-mix(in srgb, var(--muted) 62%, var(--ink)); }
+.nc-overlap .nc-free { margin-top: 7px; flex-wrap: wrap; font-size: 12.5px; }
+.nc-free span { margin-inline-end: 4px; }
+.nc-free button, .nc-rescheduled button { padding: 4px 9px; font-weight: 600; border: 1px solid var(--nc-line); border-radius: 8px; background: var(--panel); }
+.nc-free button:hover, .nc-rescheduled button:hover { border-color: var(--nc-accent); color: var(--nc-text); }
+.nc-rescheduled { background: var(--nc-soft); }
+.nc-rescheduled button { margin-inline-start: auto; }
 .nc-fields :is(input:not([type=checkbox],[type=color]), textarea, select) {
   border: 1px solid var(--nc-line);
   border-radius: 9px;

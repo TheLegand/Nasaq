@@ -198,7 +198,7 @@
   color: color-mix(in srgb, var(--ink) 46%, transparent);
 }
 .ne-empty .tiptap > p:first-child::before {
-  content: 'اكتب أفكارك هنا…';
+  content: 'اكتب أفكارك هنا…  / للأوامر و \2066[[\2069 للربط';
   pointer-events: none;
   height: 0;
   float: right;

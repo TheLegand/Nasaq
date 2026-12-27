@@ -11,6 +11,7 @@
     "build": "tsc -b && vite build",
     "start": "electron .",
     "package": "npm run build && node desktop/package.cjs",
+    "preview:windows": "npm run build && node desktop/package.cjs --preview",
     "installer": "node desktop/installer.cjs",
     "verify:release": "node scripts/verify-release.cjs",
     "release": "npm test && npm run package && npm run installer && node scripts/sign-manifest.cjs",

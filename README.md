@@ -1,5 +1,7 @@
 # نَسَق · Nasaq
 
+> هذا الفرع معاينة محلية لتجربة «يومي» والبحث والكتابة والجدولة وعرض الخرائط. الإصدارات المرتبطة أدناه تخص النسخة العامة. لبناء المعاينة المعزولة على ويندوز، شغّل `npm ci` ثم `npm run preview:windows`. افتح `release/Nasaq-Preview/Nasaq.exe`. تُحفظ التجربة محليًا في `Nasaq Preview` مع تعطيل فحص التحديثات. راجع [دليل المعاينة](docs/PREVIEW.ar.md) و[خطة التطوير والاختبار](docs/PRODUCT.ar.md).
+
 [![Windows build](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml)
 
 **دفتر ملاحظات مفتوح المصدر بالعربية لويندوز 64 بت.** اربط أفكارك وصورك على خريطة، ونظّم مواعيدك في التقويم، واضبط منبّهًا بنغمة هادئة. تُحفظ بياناتك محليًا، ويمكنك العمل بلا حساب أو اتصال بالإنترنت.

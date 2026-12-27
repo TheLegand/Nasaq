@@ -8,7 +8,7 @@ export function Btn({title,children,className='',...props}:ButtonHTMLAttributes<
 export function Modal({title,close,children,wide=false}:{title:string,close:()=>void,children:ReactNode,wide?:boolean}){
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{const d=ref.current!; d.showModal();return ()=>d.close()},[])
-  return <dialog ref={ref} className={'modal'+(wide?' wide':'')} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+  return <dialog ref={ref} aria-label={title} className={'modal'+(wide?' wide':'')} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===ref.current)close()}}>
     <div><header><h2>{title}</h2><Btn title="إغلاق" onClick={close}><X/></Btn></header>{children}</div>
   </dialog>
 }

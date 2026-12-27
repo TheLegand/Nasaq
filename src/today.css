@@ -1,0 +1,106 @@
+.ns-day {
+  background:var(--panel);color:var(--ink);overflow:auto;flex:1;min-height:0;
+  container:day / inline-size;scrollbar-gutter:stable;overscroll-behavior:contain
+}
+.ns-day-content {max-width:1190px;margin:auto;padding:clamp(20px,3.2cqw,38px) clamp(22px,5.2cqw,68px) 60px}
+.ns-day-top,.ns-day-nav,.ns-section,.ns-write,.ns-task,.ns-day-links button,.ns-resume {display:flex;align-items:center}
+.ns-day-top {justify-content:space-between;gap:24px;margin-bottom:21px}
+.ns-day-top h2 {font-size:clamp(32px,3.5cqw,42px);font-weight:700;line-height:1.35;margin-top:2px}
+.ns-day-date{font-size:15px;font-weight:500;color:var(--ns-link)}
+.ns-day-nav {gap:5px;align-self:flex-end}
+.ns-day-nav .ns-today {font-size:15px;font-weight:500;border:1px solid var(--line);padding:5px 17px;min-height:35px;border-radius:9px}
+.ns-day-nav .ns-today:hover,.ns-datepicker:hover{background:var(--hover)}
+.ns-datepicker {position:relative;display:grid;place-items:center;overflow:hidden;width:35px;height:35px;color:var(--ns-quiet);border-radius:9px}
+.ns-datepicker:focus-within{outline:2px solid var(--accent)}
+.ns-datepicker input {position:absolute;opacity:0;width:100%;height:100%;inset:0;cursor:pointer}
+.ns-datepicker input::-webkit-calendar-picker-indicator {position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.ns-week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;background:var(--ns-tint);border:1px solid var(--line);border-radius:18px;padding:6px}
+.ns-week button {padding:7px 2px 8px;display:grid;justify-items:center;gap:2px;color:var(--ns-quiet);border-radius:12px;font-size:14px;min-width:0}
+.ns-week button:hover {background:var(--hover)}
+.ns-week button b {font-size:21px;font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ns-week button>i {display:flex;gap:4px;height:5px;margin-top:4px}
+.ns-week button>i>i {border-radius:50%;width:5px;height:5px}
+.ns-week button.is-today:not([aria-pressed=true]){background:var(--soft)}
+.ns-week button.is-today:not([aria-pressed=true]) b {color:var(--ns-link)}
+.ns-week button[aria-pressed=true] {background:var(--accent);color:white;box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 18%,transparent)}
+.ns-week button[aria-pressed=true] b {color:white}
+.ns-week button[aria-pressed=true]>i>i {background:white!important}
+.ns-day-grid {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(22px,3.2cqw,43px);margin-top:clamp(22px,3.2cqw,39px)}
+.ns-day-agenda,.ns-day-tasks {min-width:0}
+.ns-day-tasks {border-inline-start:1px solid var(--line);padding-inline-start:clamp(22px,3.2cqw,43px)}
+.ns-write {margin-bottom:24px;background:var(--ns-tint);border:1px solid var(--outline);border-radius:13px;color:var(--ns-quiet);gap:10px;padding:11px 14px;width:100%;min-height:51px;font-size:15px}
+.ns-write:hover {border-color:var(--accent);background:var(--soft);color:var(--ink)}
+.ns-write svg {color:var(--ns-link)}
+.ns-write kbd {margin-inline-start:auto}
+.ns-section {gap:10px;margin-bottom:12px}
+.ns-section>svg {width:20px;height:20px;color:var(--ns-link)}
+.ns-section h3 {font-weight:600;font-size:20px}
+.ns-section .ns-total {color:var(--ns-quiet);font-size:14px;flex:1}
+.ns-section .icon-btn {border:1px solid var(--line);color:var(--ink);height:32px;width:32px}
+.ns-free {display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 16px;gap:7px;color:var(--ns-quiet);background:var(--ns-tint);border-radius:14px;font-size:14px}
+.ns-free strong {font-size:17px;color:var(--ink)}
+.ns-free>svg {color:var(--ns-link)}
+.ns-free button,.ns-to-note,.ns-show-more,.ns-add-task {display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--ns-link);font-weight:600;font-size:14px}
+.ns-timeline article {display:grid;gap:13px;grid-template-columns:74px 14px minmax(0,1fr);position:relative;align-items:start}
+.ns-timeline article>time {white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums;font-size:14px;font-weight:500;line-height:26px;padding-top:11px;color:var(--ns-quiet)}
+.ns-timeline article>div {min-width:0;padding:11px 0 15px}
+.ns-timeline article:not(:last-child):before {content:'';position:absolute;inset-inline-start:93px;width:2px;background:var(--line);height:100%;top:24px}
+.ns-timeline .ns-dot {display:block;z-index:1;width:12px;height:12px;justify-self:center;margin-top:18px;background:var(--entry);border-radius:50%;box-shadow:0 0 0 4px var(--panel)}
+.ns-timeline article.is-next .ns-dot {box-shadow:0 0 0 4px var(--panel),0 0 0 6px color-mix(in srgb,var(--entry) 34%,transparent)}
+.ns-event {text-align:start;display:block;width:100%;overflow-wrap:anywhere;min-width:0}
+.ns-event strong {font-size:17px;line-height:26px;font-weight:600;display:block;text-align:right}
+.ns-event:hover strong {color:var(--ns-link)}
+.ns-event span {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ns-quiet);margin-top:3px}
+.ns-event em {font-size:12px;font-style:normal;font-weight:600;display:inline-block;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--ns-link)}
+.ns-event .ns-conflict {background:#fff1d7;color:#8f5311}
+.is-past .ns-event strong{color:var(--ns-quiet)}
+.ns-event svg,.ns-to-note svg {width:14px;height:14px}
+.ns-to-note {max-width:100%;margin-top:3px;font-weight:500;font-size:13px;padding-block:2px;min-height:27px}
+.ns-to-note bdi,.ns-task small,.ns-resume :is(strong,small),.ns-day-links small {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ns-to-note:hover bdi,.ns-add-task:hover {text-decoration:underline}
+.ns-resume {text-align:start;width:100%;gap:13px;border-top:1px solid var(--line);margin-top:12px;padding:18px 0}
+.ns-resume img,.ns-paper {border-radius:9px;width:91px;height:62px;object-fit:cover;flex:none}
+.ns-paper {display:grid;place-items:center;color:#4b4970;border:1px solid var(--line)}
+.ns-resume span:not(.ns-paper),.ns-day-links span {display:grid;min-width:0;flex:1;gap:3px}
+.ns-resume small,.ns-day-links small,.ns-task small {color:var(--ns-quiet);font-size:13px}
+.ns-resume strong {font-size:17px;text-align:start;font-weight:600}
+.ns-resume:hover strong,.ns-day-links button:hover,.ns-task>div button:hover {color:var(--ns-link)}
+.ns-day-tasks .ns-taskfilter {margin-block:17px 7px}
+.ns-taskfilter button {font-size:13px;padding:5px 10px}
+.ns-task {padding-block:12px;gap:8px;align-items:flex-start;min-width:0}
+.ns-task+.ns-task {border-top:1px solid var(--line)}
+.ns-task>label {position:relative;width:24px;height:26px;display:grid;place-items:center;flex:none}
+.ns-task input {position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ns-task input+span {display:grid;place-items:center;color:transparent;width:18px;height:18px;border:1.5px solid var(--ns-quiet);border-radius:6px;pointer-events:none}
+.ns-task input:checked+span {color:#fff;background:var(--accent);border-color:var(--accent)}
+.ns-task input:focus-visible+span {outline:3px solid var(--accent-text);outline-offset:2px}
+.ns-task>div {min-width:0;flex:1;display:grid}
+.ns-task>div button {text-align:right;line-height:26px;overflow-wrap:anywhere;font-size:15.5px;font-weight:500}
+.ns-task.is-done>div button {color:var(--ns-quiet);text-decoration:line-through;text-decoration-thickness:1px}
+.ns-task .icon-btn {height:29px;width:30px;color:var(--ns-quiet)}
+.ns-task .icon-btn svg {width:16px}
+.ns-no-tasks {font-size:14px;color:var(--ns-quiet);padding-block:15px}
+.ns-add-task {margin-top:6px;padding-inline:4px}
+.ns-day-links {margin-top:22px;border-top:1px solid var(--line);padding-top:11px}
+.ns-day-links button {text-align:start;width:100%;gap:12px;padding:11px 3px}
+.ns-day-links b {font-weight:600}
+.ns-day-links svg:first-child {width:19px;color:var(--ns-link)}
+.ns-day-links svg:last-child,.ns-resume>svg {width:17px;color:var(--ns-quiet)}
+@container day (max-width:740px) {
+  .ns-day-content{padding-inline:20px}
+  .ns-day-grid{grid-template-columns:1fr}
+  .ns-day-tasks{padding-inline:0;border:0}
+  .ns-week{gap:2px}
+  .ns-week button span{font-size:12.5px}
+  .ns-week button b{font-size:18px}
+}
+@container day (max-width:480px) {
+  .ns-day-content{padding:17px 13px}
+  .ns-week {border-radius:12px;padding:4px}
+  .ns-week button span{font-size:11px}
+  .ns-day-nav{gap:0}
+  .ns-day-top{gap:8px}
+  .ns-day-top h2{font-size:26px}
+  .ns-day-nav .ns-today{padding:4px 9px}
+  .ns-write kbd {display:none}
+}

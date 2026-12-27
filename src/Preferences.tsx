@@ -2,6 +2,13 @@ import {useState,useEffect,type ReactNode} from 'react'
 import {Sun,Moon,Monitor,Palette,Power,ShieldCheck,ArrowDownToLine,ExternalLink,HardDrive,RefreshCw,Check,Download,Upload,CloudOff,Loader2} from 'lucide-react'
 import {Modal,Swatches} from './ui'
 import type {Space} from './model'
+import {accentShade} from './studioModel'
+
+const startTabs=[['map','الخريطة'],['today','يومي'],['notes','الملاحظات'],['calendar','التقويم']] as const
+export function startPage(){
+  const stored=localStorage.getItem('nasaq-open-at')
+  return startTabs.find(([id])=>stored===id)?.[0]||'map'
+}
 
 type Theme='light'|'dark'|'system'
 type Section='view'|'data'|'update'
@@ -50,6 +57,8 @@ function Switch({checked,change,children}:{checked:boolean,change:(b:boolean)=>v
 }
 export function Preferences({initial,appearance,release,space,apply,close,quit,backup,restore,beforeInstall}:Props){
   const [section,select]=useState<Section>(initial)
+  const [home,changeHome]=useState(startPage)
+  const [autoHistory,setHistory]=useState(()=>localStorage.getItem('nasaq-auto-history')!=='off')
   const {state:s,automatic,setAutomatic}=release
   const [err,problem]=useState(false)
   const busy=['checking','installing','downloading'].includes(s.phase)
@@ -65,16 +74,26 @@ export function Preferences({initial,appearance,release,space,apply,close,quit,b
           <div className="mini-window"><i/><i/><i/><em/></div><span><Icon/>{label}{appearance.theme===key&&<Check/>}</span>
         </button>)}
       </div></fieldset>
-      <fieldset><legend>لون التطبيق</legend><Swatches value={space.accent} colors={['#6356e6','#2d71ce','#18785b','#b94060','#a45a22','#374154']} change={accent=>apply({accent})}/></fieldset>
+      <fieldset><legend>لون التطبيق</legend><Swatches value={space.accent} colors={['#6356e6','#2d71ce','#18785b','#b94060','#a45a22','#374154']} change={accent=>apply({accent})}/>
+        {accentShade(space.accent)!==space.accent&&<p>تظهر الأزرار بدرجة أغمق من اللون المختار لسهولة القراءة.</p>}
+      </fieldset>
+      <fieldset><legend>عند بدء التشغيل</legend><div className="ns-filters">
+        {startTabs.map(([key,label])=><button key={key} aria-pressed={home===key} onClick={()=>{
+          changeHome(key);localStorage.setItem('nasaq-open-at',key)
+        }}>{label}</button>)}
+      </div></fieldset>
       {window.nasaq&&<div><Switch checked={space.tray} change={tray=>apply({tray})}>إبقاء نسق في الخلفية عند إغلاق النافذة</Switch>
       <p>يعمل المنبّه أثناء تشغيل نسق والجهاز مستيقظ. إنهاء التطبيق يوقف الرنين.</p></div>}
     </>}
     {section==='data'&&<>
-      <div className="prefs-intro"><HardDrive/><div><h3>مساحتي الشخصية</h3><p>الخرائط والمواعيد والصور محفوظة على جهازك.</p></div></div>
+      <div className="prefs-intro"><HardDrive/><div><h3>{window.nasaq?.preview?'مساحة التجربة':'مساحتي الشخصية'}</h3>
+        <p>{window.nasaq?.preview?'بيانات محلية منفصلة عن نسختك الأساسية. التحديثات التلقائية معطّلة هنا.':'الخرائط والمواعيد والصور محفوظة على جهازك.'}</p></div></div>
       <div className="data-totals">
         {[[space.boards.filter(b=>!b.removed).length,'الخرائط'],[space.boards.filter(b=>!b.removed).flatMap(b=>b.nodes).filter(n=>!n.data.removed&&n.data.kind==='note').length,'الملاحظات'],[space.calendar.events.length,'المواعيد'],[space.alarms.length,'المنبّهات']].map(([n,t])=><span key={t}><b>{n}</b>{t}</span>)}
       </div>
-      <div><h3>النسخ الاحتياطي</h3><p>تضم النسخة كل الخرائط والملاحظات والصور والمواعيد والمنبّهات. احتفظ بالملف في مكان خاص لأنه غير مشفّر.</p></div>
+      <div><Switch checked={autoHistory} change={value=>{setHistory(value);localStorage.setItem('nasaq-auto-history',value?'on':'off')}}>حفظ نسخ تلقائية عند التعديل في المحرّر</Switch>
+        <p>حتى 12 نسخة للملاحظة حسب المساحة. يمكنك مسحها من سجلّ الملاحظة. إيقاف الخيار لا يمسح النسخ السابقة.</p></div>
+      <div><h3>النسخ الاحتياطي</h3><p>تضم النسخة الخرائط والملاحظات والصور والمواعيد والمنبّهات ومحتويات السلة، دون سجلّ الملاحظات. احفظ الملف في مكان خاص لأنه غير مشفّر.</p></div>
       <div className="modal-actions"><button className="primary" onClick={backup}><Download/>تصدير نسخة</button><button className="secondary" onClick={restore}><Upload/>استيراد ملف</button></div>
     </>}
     {section==='update'&&updates&&<>

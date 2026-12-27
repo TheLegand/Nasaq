@@ -22,13 +22,14 @@ export type Card = {
   frame?:boolean
   rotate?:number
   favorite?:boolean
+  journalDay?:string
   locked?:boolean
   removed?:number
   updated:number
 }
 export type Tile = Node<Card, 'tile'>
 export type Wire = Edge<{color:string, dashed?:boolean, arrow?:boolean, line?:'curve'|'smooth'|'line',text?:string},'wire'>
-export type Board = {id:string,title:string,icon:string,favorite?:boolean,removed?:number,nodes:Tile[],edges:Wire[],bg:'dots'|'grid'|'plain',paper?:string}
+export type Board = {id:string,title:string,icon:string,favorite?:boolean,removed?:number,nodes:Tile[],edges:Wire[],bg:'dots'|'grid'|'plain',paper?:string,journal?:boolean}
 export type Space = {version:1, boards:Board[], active:string, calendar:CalendarData, alarms:Alarm[], tray:boolean, accent:string}
 export const uid=()=>crypto.randomUUID()
 export function tile(id:string,x:number,y:number,width:number,height:number,fields:Partial<Card>):Tile {

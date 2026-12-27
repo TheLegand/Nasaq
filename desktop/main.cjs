@@ -6,8 +6,10 @@ const { pathToFileURL } = require('node:url')
 const dist = path.join(__dirname, '..', 'dist')
 const entry = path.join(dist, 'index.html')
 const entryUrl = pathToFileURL(entry).href
+const preview = require('../package.json').nasaqPreview === true
 const profile = app.commandLine.getSwitchValue('user-data-dir') ||
-  (!app.isPackaged && process.env.NOTE_PROJECT_PROFILE)
+  (!app.isPackaged && process.env.NOTE_PROJECT_PROFILE) ||
+  (preview && path.join(app.getPath('appData'), 'Nasaq Preview'))
 if (profile) {
   const dir = path.resolve(profile)
   fs.mkdirSync(dir, { recursive: true })
@@ -36,7 +38,7 @@ function setTray(enabled) {
     return
   }
   tray = new Tray(icon)
-  tray.setToolTip('نَسَق — Nasaq')
+  tray.setToolTip(preview ? 'نَسَق · نسخة تجريبية' : 'نَسَق — Nasaq')
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'فتح نَسَق', click: show },
     { type: 'separator' },
@@ -82,7 +84,7 @@ function handleLink({ url }) {
 }
 
 async function start() {
-  app.setAppUserModelId('com.nasaq.desktop')
+  app.setAppUserModelId(preview ? 'com.nasaq.preview' : 'com.nasaq.desktop')
   Menu.setApplicationMenu(null)
   icon = nativeImage.createFromPath(path.join(dist, 'Nasaq.ico'))
   if (icon.isEmpty()) icon = await app.getFileIcon(process.execPath)
@@ -91,6 +93,7 @@ async function start() {
     width: 1480, height: 930, minWidth: 800, minHeight: 570,
     icon, backgroundColor: '#f8f9fc', show: false,
     webPreferences: {
+      additionalArguments: preview ? ['--nasaq-preview'] : [],
       preload: path.join(__dirname, 'preload.cjs'),
       sandbox: true, contextIsolation: true, nodeIntegration: false,
       navigateOnDragDrop: false,
@@ -116,7 +119,7 @@ async function start() {
   win.once('ready-to-show', show)
   setTray(true)
   connectDesktop()
-  require('./updates.cjs').connectUpdates(win,trusted)
+  if (!preview) require('./updates.cjs').connectUpdates(win,trusted)
   await win.loadFile(entry)
 }
 

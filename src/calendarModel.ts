@@ -117,9 +117,63 @@ export function nextReminder(event: CalendarEvent, now: Date): number | null {
 function record(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v)
 }
-const isDay = (v: unknown): v is string => typeof v === 'string' &&
+export const isDay = (v: unknown): v is string => typeof v === 'string' &&
   /^[1-9]\d{3}-\d{2}-\d{2}$/.test(v) && dayKey(asDate(v)) === v
 const isTime = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
+
+export type TimeSlot = Pick<CalendarEvent, 'start' | 'end'>
+
+// Only the selected date is checked. Hidden calendars stay private, and
+// all-day entries such as holidays do not occupy every minute of the day.
+export function timingConflict(
+  calendar: Pick<CalendarData, 'events' | 'calendars'>,
+  draft: TimeSlot & Pick<CalendarEvent, 'id' | 'day' | 'allDay'>,
+  now: Date,
+) {
+  if (draft.allDay || !isDay(draft.day) || !isTime(draft.start) || !isTime(draft.end) ||
+      draft.start >= draft.end) return
+  const day = asDate(draft.day)
+  const visible = new Set(calendar.calendars.filter(group => group.visible).map(group => group.id))
+  const busy = calendar.events.filter(e => e.id !== draft.id && !e.allDay &&
+    visible.has(e.calendarId) && occurs(e, day)).sort((a, b) => a.start.localeCompare(b.start))
+  const clashes = busy.filter(e => e.start < draft.end && draft.start < e.end)
+  if (!clashes.length) return
+  const alternatives: TimeSlot[] = []
+  const today = dayKey(now)
+  if (draft.day < today) return { clashes, alternatives }
+
+  const start = minutes(draft.start)
+  const length = minutes(draft.end) - start
+  let free = draft.day === today ? now.getHours() * 60 + now.getMinutes() + 1 : 0
+  let before: TimeSlot | undefined
+  let after: TimeSlot | undefined
+  // Intersect the gaps between merged busy intervals with the remaining
+  // part of the local day. A slot may end exactly when a meeting starts.
+  function gap(until: number) {
+    if (until - free < length) return
+    // A clash may begin part-way through the requested slot. Classify
+    // the free interval by its beginning, even when it spans draft.start.
+    const earlier = free <= start
+    const from = earlier ? until - length : free
+    const slot = { start: timeKey(from), end: timeKey(from + length) }
+    const a = new Date(draft.day + 'T' + slot.start + ':00')
+    const b = new Date(draft.day + 'T' + slot.end + ':00')
+    // Avoid proposing an unavailable or clock-changing DST interval.
+    if (+a <= +now || +b - +a !== length * 60000 || a.getHours() !== Math.floor(from / 60)) return
+    if (earlier) before = slot
+    else if (!after) after = slot
+  }
+  for (const entry of busy) {
+    gap(minutes(entry.start))
+    free = Math.max(free, minutes(entry.end))
+    if (after) break
+  }
+  if (!after) gap(1439)
+  if (after) alternatives.push(after)
+  if (before) alternatives.push(before)
+  return { clashes, alternatives }
+}
+
 const color = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
 const weekday = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 7
 const label = (v: unknown): v is string => typeof v === 'string' && !!v.trim()

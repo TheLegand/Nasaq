@@ -1,8 +1,9 @@
 import Dexie, {type Table} from 'dexie'
 import DOMPurify from 'dompurify'
-import {isCalendar} from './calendarModel'
+import {isCalendar,isDay} from './calendarModel'
 import {isAlarm} from './alarmModel'
 import {shapes, type Space} from './model'
+import {maximumBytes,retention,sameContent,sizeOf,snapshot,type RevisionBody,type RevisionInfo} from './historyModel'
 
 const db = new Dexie('Nasaq')
 db.version(1).stores({spaces:'id'})
@@ -11,6 +12,57 @@ export async function load(){return (await spaces.get('personal'))?.space}
 export function save(state:Space){
   const boards=state.boards.map(b=>({...b,nodes:b.nodes.map(({id,type,width,height,position,data})=>({id,type,width,height,position,data})),edges:b.edges.map(({selected,...edge})=>edge)}))
   return spaces.put({id:'personal',space:{...state,boards}})
+}
+
+// Reserved local keys in the existing object store keep workspace exports
+// portable. No schema upgrade is necessary and deleting a note can clear
+// its revisions in the very same transaction as the workspace write.
+const directoryKey='local-history'
+const directory:Table<{id:string,items:RevisionInfo[]},string>=db.table('spaces')
+const revisions:Table<{id:string,body:RevisionBody},string>=db.table('spaces')
+async function index(){return (await directory.get(directoryKey))?.items||[]}
+export async function versions(noteId:string){
+  return (await index()).filter(item=>item.noteId===noteId)
+}
+export async function readVersion(noteId:string,id:string){
+  if(!(await versions(noteId)).some(v=>v.id===id))throw Error('Revision missing')
+  const item=await revisions.get(id)
+  if(!item)throw Error('Revision missing')
+  return item.body
+}
+async function insertRevision(noteId:string,note:RevisionBody,reason:RevisionInfo['reason']){
+  const body=snapshot(note),bytes=sizeOf(body)
+  if(bytes>maximumBytes)throw new RangeError('Revision too large')
+  const items=await index()
+  const previous=items.find(item=>item.noteId===noteId)
+  if(previous){
+    const row=await revisions.get(previous.id)
+    if(row&&sameContent(row.body,body))return false
+  }
+  const id='revision-'+crypto.randomUUID()
+  const {kept,removed}=retention([{id,at:Date.now(),noteId,bytes,reason},...items])
+  await revisions.bulkDelete(removed)
+  await revisions.put({id,body})
+  await directory.put({id:directoryKey,items:kept})
+  return true
+}
+export function remember(noteId:string,note:RevisionBody,reason:RevisionInfo['reason']){
+  return db.transaction('rw',spaces,()=>insertRevision(noteId,note,reason))
+}
+export function saveRestoredNote(state:Space,noteId:string,previous:RevisionBody){
+  return db.transaction('rw',spaces,async()=>{
+    await insertRevision(noteId,previous,'restore')
+    await save(state)
+  })
+}
+export function forgetVersions(ids:'all'|Set<string>,state?:Space){
+  return db.transaction('rw',spaces,async()=>{
+    const items=await index()
+    const keep=(item:RevisionInfo)=>ids!=='all'&&!ids.has(item.noteId)
+    await revisions.bulkDelete(items.filter(item=>!keep(item)).map(item=>item.id))
+    await directory.put({id:directoryKey,items:items.filter(keep)})
+    if(state)await save(state)
+  })
 }
 
 const safeMedia = /^(?:data:image\/(?:png|jpeg|gif|webp);base64,[a-zA-Z0-9+/=]+|\.\/(?:fuji|kyoto)\.webp)$/
@@ -48,9 +100,11 @@ export function parseBackup(json:string):Space {
   for(const a of v.alarms)idOk(a.id)
   for(const b of v.boards){
     idOk(b.id)
+    valid(b.journal === undefined || typeof b.journal === 'boolean')
     valid(str(b.title)&&str(b.icon)&&['grid','dots','plain'].includes(b.bg)&&(!b.paper||col(b.paper)))
     b.nodes=b.nodes.map(({id,type,position,width,height,data:d})=>{
       idOk(id)
+      valid(d.journalDay === undefined || (d.kind === 'note' && isDay(d.journalDay)))
       valid(type==='tile'&&[position.x,position.y,width,height,d.updated].every(Number.isFinite))
       valid(width!>0&&height!>0&&width!<=20000&&height!<=20000&&col(d.color)&&(!d.ink||col(d.ink)))
       valid(['note','shape','text','drawing','plane','photo'].includes(d.kind)&&str(d.title)&&str(d.html)&&(!d.cover||safeMedia.test(d.cover)))

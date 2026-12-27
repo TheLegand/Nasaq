@@ -9,6 +9,7 @@ interface ReleaseState {
 }
 interface Window {
   nasaq?: {
+    preview?: boolean
     ring: (title:string)=>void
     quit: ()=>void
     tray: (enabled:boolean)=>void

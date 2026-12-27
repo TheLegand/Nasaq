@@ -11,24 +11,36 @@ import Highlight from '@tiptap/extension-highlight'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import {
   AlarmClockPlus, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Check,
-  ArrowDown, ArrowUp, Download, FileCode2, Focus, Printer, TextCursorInput,
+  ArrowDown, ArrowUp, Download, FileCode2, Focus, History, Printer, TextCursorInput,
   ChevronDown, Eraser, ExternalLink, FileText, Globe, Highlighter, ImagePlus,
   Italic, Link2, List, ListChecks, ListOrdered, Maximize2, Minimize2, Palette,
-  Redo2, Search, Strikethrough, Trash2, Underline, Undo2, Unlink, X,
+  Redo2, Search, Strikethrough, Trash2, Underline, Undo2, Unlink, X, PanelLeft, ArrowRight,
 } from 'lucide-react'
 import { download, imageData } from './images'
+import { standaloneDocument, finishPage } from './portable'
 import { palette } from './model'
-import { clean } from './storage'
+import { clean, remember } from './storage'
+import { snapshot, sameContent, type RevisionBody } from './historyModel'
+import { RevisionPanel } from './RevisionPanel'
+import { InlineMenu } from './InlineMenu'
+import { blockMatches, normalize, textMatches } from './studioModel'
 import './editor.css'
 
 type Content = { title: string; html: string; color: string; cover?: string }
 type Props = {
   note: Content & { id: string }
-  notes: { id: string; title: string }[]
+  notes: { id: string; title: string; board?: string }[]
+  createLink: (id: string, title: string) => void
+  timerSlot: (node: HTMLSpanElement | null) => void
   onChange: (patch: Partial<Content>) => void
+  restore: (previous: RevisionBody) => Promise<void>
   onClose: () => void
   openNote: (id: string) => void
   addAlarm: (title: string) => void
+  side: ReactNode
+  initialFind?: string
+  count: number
+  back?: () => void
 }
 
 const ink = ['#22263d', '#606475', '#994e25', '#d63852', '#b82d92', '#8a37be', '#5e51ea', '#1262bb', '#077994', '#098355', '#56701b', '#b37000']
@@ -66,56 +78,26 @@ const findExtension = Extension.create({
   },
 })
 
-type Match = { from: number; to: number; title: boolean }
+type Match = { from: number; to: number; title: boolean; spans: { from: number; to: number }[] }
 function matches(doc: RichNode, title: string, query: string) {
-  const result: Match[] = []
-  // Keep original UTF-16 offsets across style spans and optional Arabic vocalization.
-  const normalize = (s: string) => s.replace(/[\u0640\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').toLowerCase()
-  const needle = normalize(query.trim())
-  if (!needle) return result
-  function scan(text: string, start: number) {
-    const offsets: number[] = []
-    let normalized = ''
-    for (let i = 0; i < text.length; i++) {
-      const character = normalize(text[i])
-      normalized += character
-      for (let j = 0; j < character.length; j++) offsets.push(i)
-    }
-    let i = normalized.indexOf(needle)
-    while (i !== -1) {
-      result.push({ from: start + offsets[i], to: start + (offsets[i + needle.length] ?? text.length), title: start === 0 })
-      i = normalized.indexOf(needle, i + needle.length)
-    }
-  }
-  scan(title, 0)
+  const result: Match[] = textMatches(title, query).map(hit => ({ ...hit, title: true, spans: [] }))
+  const blocks: {text: string; start: number}[] = []
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
-    scan(node.textBetween(0, node.content.size, '', '\uFFFC'), pos + 1)
+    blocks.push({ text: node.textBetween(0, node.content.size, '', ' '), start: pos + 1 })
     return false
   })
+  for (const hit of blockMatches(blocks,query)) result.push({ ...hit, title: false })
   return result
 }
 
 async function standaloneHtml(note: Content) {
-  const doc = document.implementation.createHTMLDocument(note.title.trim() || 'بدون عنوان')
-  doc.documentElement.lang = 'ar'
-  doc.documentElement.dir = 'rtl'
-  const policy = doc.createElement('meta')
-  policy.httpEquiv = 'Content-Security-Policy'
-  policy.content = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
-  const charset = doc.createElement('meta')
-  charset.setAttribute('charset', 'utf-8')
-  const viewport = doc.createElement('meta')
-  viewport.name = 'viewport'
-  viewport.content = 'width=device-width, initial-scale=1'
-  doc.head.prepend(charset, policy, viewport)
-  const css = doc.createElement('style')
-  css.textContent = 'body{font:17px/1.85 Tahoma,Arial,sans-serif;color:#252837;max-width:730px;padding:32px 6%;margin:auto;overflow-wrap:anywhere}' +
+  const css = 'body{font:17px/1.85 Tahoma,Arial,sans-serif;color:#252837;max-width:730px;padding:32px 6%;margin:auto;overflow-wrap:anywhere}' +
     'img{display:block;max-width:100%;height:auto;border-radius:10px}a{color:#5745c6}ul[data-type="taskList"]{list-style:none;padding:0}' +
     'li[data-checked]{display:flex;gap:10px}li p{margin:0}li[data-checked="true"]>div>p{text-decoration:line-through;opacity:.65}' +
     'blockquote{margin-inline:0;border-inline-start:4px solid #7466e5;padding-inline-start:1em}pre{white-space:pre-wrap;direction:ltr}' +
     'article{white-space:pre-wrap}@media print{body{padding:0}img,li{break-inside:avoid}}'
-  doc.head.append(css)
+  const doc = standaloneDocument(note.title.trim() || 'بدون عنوان', css)
   const article = doc.createElement('article')
   article.innerHTML = clean(note.html)
   article.querySelectorAll('input').forEach(box => { box.disabled = true })
@@ -133,15 +115,7 @@ async function standaloneHtml(note: Content) {
   heading.dir = 'auto'
   heading.textContent = doc.title
   doc.body.append(heading, article)
-  for (const img of doc.querySelectorAll('img')) {
-    const src = img.getAttribute('src') || ''
-    if (/^data:image\/(png|gif|webp|jpeg);base64,/i.test(src)) continue
-    if (!/^\.\/(kyoto|fuji)\.webp$/.test(src)) { img.remove(); continue }
-    const response = await fetch(src)
-    if (!response.ok) throw Error('Cover unavailable')
-    img.src = await imageData(new File([await response.blob()], 'cover.webp', { type: 'image/webp' }))
-  }
-  return '<!doctype html>\n' + doc.documentElement.outerHTML
+  return finishPage(doc)
 }
 
 function plainNote(editor: RichEditor, title: string) {
@@ -250,7 +224,7 @@ function LinkMenu({ editor, notes, openNote, close }: {
   const [url, setUrl] = useState(webUrl(current) ? current : '')
   const [search, setSearch] = useState('')
   const [invalid, setInvalid] = useState(false)
-  const filtered = notes.filter(note => note.title.toLowerCase().includes(search.trim().toLowerCase()))
+  const filtered = notes.filter(note => normalize(note.title).includes(normalize(search)))
   const target = notes.find(note => `#note-${note.id}` === current)
 
   function apply(href: string, text: string) {
@@ -314,7 +288,27 @@ function LinkMenu({ editor, notes, openNote, close }: {
   </>
 }
 
-export default function Editor({ note, notes, onChange, onClose, openNote, addAlarm }: Props) {
+export default function Editor({ note, initialFind, notes, onChange: change, restore, onClose, openNote, addAlarm, side, count, back, createLink, timerSlot }: Props) {
+  const [revisiting, showRevisions] = useState(false)
+  const checkpoint = useRef(0)
+  function onChange(patch: Partial<Content>) {
+    // A checkpoint at the first real edit, and at most one per 10 minutes
+    // afterwards. Reading, selection and formatting menus create no copies.
+    const now = Date.now()
+    if (now - checkpoint.current >= 600_000 && localStorage.getItem('nasaq-auto-history') !== 'off' && !sameContent(note, { ...note, ...patch })) {
+      checkpoint.current = now
+      if (note.title || note.cover || (note.html && note.html !== '<p></p>')) {
+        void remember(note.id, snapshot(note), 'edit').catch(() => {
+          setError('تعذّر حفظ نسخة في السجل. راجع مساحة التخزين.')
+        })
+      }
+    }
+    change(patch)
+  }
+  const [context, setContext] = useState(() => {
+    const pref=localStorage.getItem('nasaq-context')
+    return pref ? pref==='open' : (window.innerWidth>=1120 && count>0)
+  })
   const dialog = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLInputElement>(null)
   const pickCover = useRef<HTMLInputElement>(null)
@@ -322,13 +316,16 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
   const findField = useRef<HTMLInputElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [focused, setFocused] = useState(false)
-  const [query, setQuery] = useState<string | null>(null)
+  const [query, setQuery] = useState<string | null>(initialFind || null)
   const [cursor, setCursor] = useState(0)
   const [error, setError] = useState('')
   const [menu, setMenu] = useState<{ name: Menu; x: number; y: number } | null>(null)
   const closeMenu = () => setMenu(null)
 
   const editor = useEditor({
+    // Mount after React commits the lazy editor. A suspended render may already
+    // have disposed an eagerly created TipTap instance before effects run.
+    immediatelyRender: false,
     extensions, content: note.html, shouldRerenderOnTransaction: true,
     editorProps: {
       attributes: { class: 'rich-text', dir: 'rtl', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'محتوى الملاحظة' },
@@ -347,7 +344,11 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
         return true
       },
     },
-    onUpdate: ({ editor }) => onChange({ html: editor.getHTML() }),
+    // A caret-only transaction can make TipTap append a trailing paragraph
+    // after a list. Reading or finding text must not modify the stored note.
+    onUpdate: ({ editor, transaction }) => {
+      if (transaction.docChanged) onChange({ html: editor.getHTML() })
+    },
   })
 
   const doc = editor?.state.doc
@@ -365,11 +366,21 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
     return { words: editor?.getText().trim().split(/\s+/).filter(Boolean).length ?? 0, tasks, checked }
   }, [doc, editor])
 
+  // Focus the search field before scrolling to the first matched paragraph.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    const previous = document.activeElement
+    if (initialFind) findField.current?.focus()
+    else if (!title.current?.value) title.current?.focus()
+    else editor.commands.focus('start')
+    return () => { if (previous instanceof HTMLElement && previous.isConnected) previous.focus() }
+  }, [editor, initialFind])
+
   useEffect(() => {
     if (!editor || editor.isDestroyed || !doc) return
-    const decorations = hits.flatMap((item, i) => item.title ? [] : [
-      Decoration.inline(item.from, item.to, { class: i === activeIndex ? 'ne-hit ne-hit-current' : 'ne-hit' }),
-    ])
+    const decorations = hits.flatMap((item, i) => item.spans.map(({from,to}) =>
+      Decoration.inline(from, to, { class: i === activeIndex ? 'ne-hit ne-hit-current' : 'ne-hit' })
+    ))
     if (decorations.length || findKey.getState(editor.state) !== DecorationSet.empty) {
       editor.view.dispatch(editor.state.tr.setMeta(findKey, DecorationSet.create(doc, decorations)).setMeta('addToHistory', false))
     }
@@ -381,13 +392,6 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
       editor.view.dom.querySelector('.ne-hit-current')?.scrollIntoView({ block: 'nearest' })
     }
   }, [activeIndex, activeHit, doc, editor, hits])
-
-  useEffect(() => {
-    const previous = document.activeElement
-    if (!title.current?.value) title.current?.focus()
-    else editor?.commands.focus('start')
-    return () => { if (previous instanceof HTMLElement && previous.isConnected) previous.focus() }
-  }, [editor])
 
   useEffect(() => {
     if (!menu) return
@@ -474,6 +478,7 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
       if (menu) { closeMenu(); editor?.commands.focus() }
       else if (query !== null) stopFind()
       else if (focused) toggleFocus()
+      else if (context && window.innerWidth < 880) setContext(false)
       else onClose()
     }
     if (event.key === 'F8') { event.preventDefault(); toggleFocus() }
@@ -520,13 +525,14 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
     editor?.commands.focus()
   }
 
-  return <div className="ne-overlay" dir="rtl" onKeyDown={keydown} onMouseDown={event => {
+  return <><div className="ne-overlay" dir="rtl" onKeyDown={keydown} onMouseDown={event => {
     if (event.target === event.currentTarget) onClose()
     else if (!(event.target as Element).closest('.ne-popup, [data-ne-menu]')) closeMenu()
   }}>
-    <div ref={dialog} className={`ne-dialog${expanded || focused ? ' ne-full' : ''}${focused ? ' ne-focused' : ''}`} role="dialog" aria-modal="true" aria-label="تعديل الملاحظة">
+    <div ref={dialog} className={`ne-dialog${expanded || focused ? ' ne-full' : ''}${focused ? ' ne-focused' : ''}${context&&!focused?' ns-with-side':''}`} role="dialog" aria-modal="true" aria-label="تعديل الملاحظة">
       <header className="ne-top">
         {focused ? <button type="button" data-ne-focus className="ne-exit-focus" onClick={toggleFocus}><Focus/> إنهاء التركيز <kbd>Esc</kbd></button> : <>
+          {back&&<Tool title="رجوع للملاحظة السابقة" action={back}><ArrowRight/></Tool>}
           <Tool title="لون الملاحظة" action={popup('paper')} active={menu?.name === 'paper'} anchor="paper">
             <i className="ne-paper" style={{ backgroundColor: note.color }} /><span>اللون</span><ChevronDown />
           </Tool>
@@ -536,12 +542,17 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
           <Tool title="إضافة منبّه" action={() => addAlarm(note.title)}><AlarmClockPlus /><span>منبّه</span></Tool>
         </>}
         <div className="ne-grow" />
+        <span ref={timerSlot} className="ns-editor-timer"/>
         <Tool title="بحث في الملاحظة (Ctrl+F)" active={query !== null} action={query === null ? startFind : stopFind}><Search /><span>بحث</span></Tool>
         <Tool title="تصدير الملاحظة" action={popup('export')} active={menu?.name === 'export'} anchor="export">
           <Download /><span>تصدير</span><ChevronDown/>
         </Tool>
         {!focused && <>
           <Tool title="وضع التركيز (F8)" action={toggleFocus}><Focus/><span>تركيز</span></Tool>
+          <Tool title="الروابط والمواعيد" active={context} action={()=>{
+            setContext(!context)
+            localStorage.setItem('nasaq-context',context?'closed':'open')
+          }}><PanelLeft/><span>الروابط{count?' · '+count:''}</span></Tool>
           <i className="ne-divider"/>
           <Tool title={expanded ? 'تصغير' : 'ملء الشاشة'} action={() => setExpanded(!expanded)}>{expanded ? <Minimize2 /> : <Maximize2 />}</Tool>
         </>}
@@ -628,6 +639,9 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
         {menu.name === 'link' && <LinkMenu notes={notes.filter(item => item.id !== note.id)}
           editor={editor} openNote={openNote} close={closeMenu} />}
       </div>}
+      {!menu&&query===null&&!revisiting&&<InlineMenu editor={editor} notes={notes} current={note.id}
+        createLink={createLink} insertImage={()=>pickImage.current?.click()}/>}
+      <div className="ns-page-row">
       <div className="ne-scroll" style={{ '--paper': note.color } as CSSProperties}>
         {note.cover && <div className="ne-cover">
           <img src={note.cover} alt="غلاف الملاحظة" />
@@ -657,12 +671,17 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
           }} />
         </div>
       </div>
+      {context&&!focused&&side}
+      </div>
       {(!focused || error) && <footer className="ne-bottom">
         {error ? <span role="alert">{error}</span> : <div className="ne-stats">
           <span><TextCursorInput/>عدد الكلمات {stats.words}</span>
           {stats.tasks > 0 && <span><ListChecks/>المهام المكتملة <bdi dir="ltr">{stats.checked} / {stats.tasks}</bdi></span>}
         </div>}
-        <button type="button" className="ne-primary" onClick={onClose}><Check /> تم</button>
+        <div className="ns-note-actions">
+          <Tool title="سجلّ الملاحظة" action={() => {closeMenu();showRevisions(true)}}><History/><span>السجلّ</span></Tool>
+          <button type="button" className="ne-primary" onClick={onClose}><Check /> تم</button>
+        </div>
       </footer>}
       {[pickImage, pickCover].map((ref, index) => <input type="file" key={index} ref={ref} hidden
         accept="image/*" multiple={!index} onChange={event => {
@@ -671,4 +690,6 @@ export default function Editor({ note, notes, onChange, onClose, openNote, addAl
         }} />)}
     </div>
   </div>
+  {revisiting&&<RevisionPanel note={note} close={()=>showRevisions(false)} restore={restore}/>}
+  </>
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   asDate, clockText, dayKey, defaultCalendar, isCalendar, minutes, nextReminder,
-  occurs, shiftDay, shiftMonth, startOfWeek, timeKey,
+  occurs, shiftDay, shiftMonth, startOfWeek, timeKey, timingConflict,
 } from '../src/calendarModel.ts'
 
 const event = {
@@ -11,6 +11,85 @@ const event = {
   allDay: false, repeat: 'none', until: '', noteId: 'note-one',
 }
 const validEvent = (overrides) => isCalendar({ ...defaultCalendar, events: [{ ...event, ...overrides }] })
+
+const occupied = (id, start, end, overrides = {}) => ({ ...event, id, start, end, ...overrides })
+function conflict(events, patch = {}, now = new Date(2026, 11, 25, 10)) {
+  return timingConflict({ ...defaultCalendar, events }, { ...event, ...patch }, now)
+}
+
+test('editing excludes self, touching endpoints, all-day entries, hidden calendars and other days', () => {
+  const events = [
+    event, occupied('before', '12:00', '12:30'), occupied('after', '13:00', '13:50'),
+    { ...event, id: 'holiday', allDay: true }, { ...event, id: 'gone', calendarId: 'hidden' },
+    { ...event, id: 'elsewhere', day: '2026-12-27', endDay: '2026-12-27' },
+  ]
+  const calendars = [...defaultCalendar.calendars, { id: 'hidden', visible: false, name: 'خاص', color: '#112233' }]
+  assert.equal(timingConflict({ events, calendars }, event, new Date(2026, 0)), undefined)
+  for (const bad of [{ day: '' }, { start: '' }, { start: '15:31' }, { end: '24:80' }, { allDay: true }]) {
+    assert.equal(conflict([{ ...event, id: 'busy' }], bad), undefined)
+  }
+})
+
+test('the closest free slots account for nested meetings, consecutive events and exact duration', () => {
+  const events = [
+    occupied('inside', '12:43', '12:51'), occupied('late', '13:01', '13:15'),
+    occupied('long', '12:08', '13:01'), occupied('next', '13:40', '14:07'),
+    occupied('early', '11:00', '11:38'),
+  ]
+  const result = conflict(events)
+  assert.deepEqual(result.clashes.map(e => e.id), ['long', 'inside'])
+  assert.deepEqual(result.alternatives, [
+    { start: '14:07', end: '14:37' }, { start: '11:38', end: '12:08' },
+  ])
+  assert.deepEqual(events.map(e => e.id), ['inside', 'late', 'long', 'next', 'early'])
+})
+
+test('recurring commitments only block actual occurrences and respect inclusive end dates', () => {
+  const weekly = { ...event, id: 'repeat', day: '2026-12-19', endDay: '2026-12-19', repeat: 'weekly', until: event.day }
+  assert.deepEqual(conflict([weekly]).clashes,[weekly])
+  assert.equal(conflict([weekly], { day: '2027-01-02' }), undefined)
+  assert.equal(conflict([weekly], { day: '2026-12-25' }), undefined)
+  assert.equal(conflict([{ ...weekly, repeat: 'monthly' }]), undefined)
+})
+
+test('a past day, a full day and the final minutes never produce stale or next-day proposals', () => {
+  const events = [occupied('meeting', '12:16', '15:40')]
+  assert.deepEqual(conflict(events, {}, new Date(2026, 11, 27)).alternatives, [])
+  assert.deepEqual(conflict(events, {}, new Date(2026, 11, 26, 12, 55)).alternatives, [{ start:'15:40', end:'16:10' }])
+  assert.deepEqual(conflict([occupied('busy', '00:00', '23:59')]).alternatives, [])
+  assert.deepEqual(conflict([occupied('late', '23:20', '23:36')], { start:'23:14', end:'23:40' }).alternatives,
+    [{ start:'22:54', end:'23:20' }])
+})
+
+test('suggestions match exhaustive minute-by-minute search across 200 different schedules', () => {
+  let state = 4721
+  const integer = maximum => {
+    state = (1664525 * state + 1013904223) >>> 0
+    return Math.floor(state * maximum / 4294967296)
+  }
+  for (let n = 0; n < 200; n++) {
+    const duration = 1 + integer(180)
+    const start = integer(1440 - duration)
+    const slot = min => ({ start: timeKey(min), end: timeKey(min + duration) })
+    const ranges = [[start + integer(duration), start + duration]]
+    for (let i = 0; i < n % 23; i++) {
+      const from = integer(1439)
+      ranges.push([from, Math.min(1439, from + 1 + integer(210))])
+    }
+    const events = ranges.map(([from, to], i) => occupied('busy-' + i, timeKey(from), timeKey(to)))
+    const earliest = n % 2 ? 0 : 1 + integer(1439)
+    const now = new Date(2026, 11, 26, 0, earliest - 1)
+    const valid = m => ranges.every(([a, b]) => m >= b || m + duration <= a)
+    const expected = []
+    for (let m = Math.max(start, earliest); m + duration <= 1439; m++) {
+      if (valid(m)) { expected.push(slot(m)); break }
+    }
+    for (let m = start; m >= earliest; m--) {
+      if (valid(m)) { expected.push(slot(m)); break }
+    }
+    assert.deepEqual(conflict(events, slot(start), now).alternatives, expected, 'schedule ' + n)
+  }
+})
 
 test('day and month navigation preserve local dates across year boundaries and leap years', () => {
   assert.equal(dayKey(shiftDay(asDate('2026-12-31'), 1)), '2027-01-01')

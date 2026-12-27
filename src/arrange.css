@@ -1,0 +1,28 @@
+.modal.wide:has(.ns-arrange){width:min(875px,95vw);max-width:95vw}
+.ns-arrange{display:grid;grid-template-columns:minmax(0,1fr) 242px;gap:22px}
+.ns-arrange-view{position:relative;display:flex;align-items:center;justify-content:center;min-height:min(43vh,450px);background:radial-gradient(circle at center,#494d6328 .9px,transparent 1px) 0 0/15px 15px,#f7f7fc;border-radius:16px;border:1px solid #dcdde9;overflow:hidden}
+.ns-arrange-view .ns-sketch{position:absolute;inset:46px 0 6px;height:calc(100% - 52px)}
+.ns-arrange-view .ns-filters{position:absolute;top:9px;padding:2px;border-radius:9px;background:var(--panel);box-shadow:0 1px 5px #12153213}
+.ns-arrange-actions{display:flex;flex-direction:column;gap:13px;justify-content:center;font-size:14px}
+.ns-arrange-actions>div{display:grid;gap:10px}
+.ns-arrange-actions :is(button,label,p),.ns-arrange footer{display:flex;align-items:center;gap:10px}
+.ns-arrange-actions button{border:1px solid var(--line);border-radius:13px;text-align:start;padding:13px;font-weight:600}
+.ns-arrange-actions button:hover:not(:disabled){border-color:var(--accent)}
+.ns-arrange-actions button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--ns-link)}
+.ns-arrange-actions button small{display:block;margin-top:2px;font-size:13px;color:var(--ns-quiet);font-weight:400}
+.ns-arrange-actions svg{flex:none;width:19px}
+.ns-arrange-actions p{padding-top:13px;border-top:1px solid var(--line);font-size:13px;color:var(--ns-quiet);line-height:1.6;align-items:flex-start}
+.ns-arrange-actions p svg{width:16px}
+.ns-arrange-actions label{cursor:pointer}
+.ns-arrange-actions input{accent-color:var(--accent);width:16px;height:16px}
+.ns-arrange footer{grid-column:1/-1;flex-wrap:wrap;justify-content:flex-end}
+.ns-arrange footer>span{margin-inline-end:auto;font-size:13px;color:var(--ns-quiet)}
+.ns-arrange footer kbd{margin-inline:6px}
+.ns-arrange footer svg{width:17px}
+@media(max-width:740px){
+  .ns-arrange{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ns-arrange-view{min-height:240px}
+  .ns-arrange-actions>div{grid-template-columns:1fr 1fr}
+  .ns-arrange-actions button{padding:9px}
+  .ns-arrange footer>span{font-size:12px}
+}

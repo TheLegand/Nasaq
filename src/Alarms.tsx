@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
   AlarmClock, AlarmClockPlus, BellRing, Check, Clock3, Copy, MoonStar, Music2, Pencil,
-  Play, Plus, Square, Trash2, Volume2, X,
+  Play, Plus, Square, Trash2, Volume2, X, FileText,
 } from 'lucide-react'
 import {
-  advanceAlarms, alarmAt, arm, finishAlarm, isAlarm, localDate, melodies, nearestDate, newAlarm,
+  advanceAlarms, alarmAt, arm, finishAlarm, isAlarm, melodies, nearestDate, newAlarm,
 } from './alarmModel'
 import type { Alarm, Melody } from './alarmModel'
 import './alarms.css'
@@ -14,7 +14,9 @@ type Props = {
   value: Alarm[]
   onChange: (data: Alarm[]) => void
   visible: boolean
-  request: { title: string; time: number } | null
+  request: { title: string; time: number; noteId?:string; existing?:Alarm } | null
+  notes: {id:string; title:string}[]
+  openNote: (id:string)=>void
   onRequestHandled: () => void
 }
 
@@ -183,7 +185,8 @@ function Popup({ title, close, children }: { title: string; close?: () => void; 
   </dialog>
 }
 
-function EditAlarm({ initial, editing, paused, save, close }: {
+function EditAlarm({ initial, editing, paused, save, close, notes }: {
+  notes: Props['notes']
   initial: Alarm; editing: boolean; paused: boolean; save: (a: Alarm) => void; close: () => void
 }) {
   const [draft, setDraft] = useState(initial)
@@ -231,6 +234,13 @@ function EditAlarm({ initial, editing, paused, save, close }: {
       <label>اسم المنبّه
         <input dir="auto" type="text" maxLength={100} value={draft.title} placeholder="منبّه"
           onChange={e => update({ title: e.target.value })}/>
+      </label>
+      <label>الملاحظة المرتبطة
+        <select value={draft.noteId||''} onChange={e=>update({noteId:e.target.value||undefined})}>
+          <option value="">بدون رابط</option>
+          {draft.noteId&&!notes.some(n=>n.id===draft.noteId)&&<option value={draft.noteId}>ملاحظة غير متاحة</option>}
+          {notes.map(n=><option key={n.id} value={n.id}>{n.title}</option>)}
+        </select>
       </label>
       <div className="alarm-repeat">
         <div className="alarm-inline">
@@ -283,7 +293,7 @@ function EditAlarm({ initial, editing, paused, save, close }: {
   </Popup>
 }
 
-function Ringing({ alarm, done }: { alarm: Alarm; done: (snooze: boolean) => void }) {
+function Ringing({ alarm, done, open }: { alarm: Alarm; done: (snooze: boolean) => void; open?:()=>void }) {
   const [blocked, setBlocked] = useState(false)
   const notified = useRef(false)
   useEffect(() => {
@@ -303,6 +313,7 @@ function Ringing({ alarm, done }: { alarm: Alarm; done: (snooze: boolean) => voi
       <span className="alarm-bell"><BellRing size={32}/></span>
       <Time time={new Date(alarm.ringingAt!).toTimeString().slice(0, 5)}/>
       <h2 dir="auto">{alarm.title}</h2>
+      {open&&<button className="alarm-link" onClick={()=>{done(false);open()}}><FileText size={16}/> إيقاف وفتح الملاحظة</button>}
       {blocked && <button className="alarm-link" onClick={startAudio}>تشغيل النغمة</button>}
       {!!alarm.snooze && <button className="alarm-primary" onClick={() => done(true)}>
         <MoonStar size={18}/>غفوة لمدة {minutesText(alarm.snooze)}
@@ -312,13 +323,13 @@ function Ringing({ alarm, done }: { alarm: Alarm; done: (snooze: boolean) => voi
   </Popup>
 }
 
-export default function Alarms({ value, onChange, visible, request, onRequestHandled }: Props) {
+export default function Alarms({ value, onChange, visible, request, onRequestHandled, notes, openNote }: Props) {
   useAlarmScheduler(value, onChange)
   const [draft, setDraft] = useState<Alarm | null>(null)
   const [deleting, setDeleting] = useState<Alarm | null>(null)
   useEffect(() => {
     if (request) {
-      setDraft(newAlarm(request.title, request.time))
+      setDraft(request.existing?arm(request.existing,true,Date.now()):{...newAlarm(request.title, request.time),noteId:request.noteId})
       onRequestHandled()
     }
   }, [request, onRequestHandled])
@@ -351,6 +362,7 @@ export default function Alarms({ value, onChange, visible, request, onRequestHan
               <Pencil size={15} className="alarm-pencil"/>
             </button>
             <div className="alarm-actions">
+              {a.noteId&&notes.some(n=>n.id===a.noteId)&&<button className="alarm-icon" aria-label={'فتح ملاحظة '+a.title} title="فتح الملاحظة" onClick={()=>openNote(a.noteId!)}><FileText size={17}/></button>}
               <button className="alarm-switch" role="switch" aria-checked={a.enabled} aria-label={'تفعيل ' + a.title}
                 onClick={() => replace(arm(a, !a.enabled, Date.now()))}/>
               <button className="alarm-icon" aria-label={'نسخ ' + a.title} title="نسخ" onClick={() => setDraft({ ...arm(a, true, Date.now()), id: crypto.randomUUID() })}>
@@ -365,7 +377,7 @@ export default function Alarms({ value, onChange, visible, request, onRequestHan
           : 'اترك هذه الصفحة مفتوحة والجهاز مستيقظًا لسماع المنبّهات.'}</p>
       </div>
     </div>}
-    {draft && <EditAlarm key={draft.id} initial={draft} editing={editing} paused={!!active}
+    {draft && <EditAlarm key={draft.id} initial={draft} editing={editing} paused={!!active} notes={notes}
       close={() => setDraft(null)} save={alarm => {
         if (editing) replace(alarm)
         else onChange([...value, alarm])
@@ -381,6 +393,7 @@ export default function Alarms({ value, onChange, visible, request, onRequestHan
         <button className="alarm-secondary" onClick={() => setDeleting(null)}>إلغاء</button>
       </footer>
     </Popup>}
-    {active && <Ringing key={active.id} alarm={active} done={snooze => replace(finishAlarm(active, snooze, Date.now()))}/>}
+    {active && <Ringing key={active.id} alarm={active} done={snooze => replace(finishAlarm(active, snooze, Date.now()))}
+      open={active.noteId&&notes.some(n=>n.id===active.noteId)?()=>openNote(active.noteId!):undefined}/>}
   </>
 }
