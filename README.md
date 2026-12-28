@@ -1,37 +1,40 @@
 # نَسَق · Nasaq
 
-**Nasaq 1.2.0 for Windows** supports Arabic and English. To switch to English, select **الإعدادات** (Settings) in the sidebar and choose **English**. The interface reloads and your existing notes and map names stay in their original language. Open a note with its three-dot button. Deleted maps stay in Trash until you restore or permanently delete them.
+**[تحميل نَسَق 1.2.0 لويندوز · Download for Windows x64](https://github.com/TheLegand/Nasaq/releases/download/v1.2.0/Nasaq-Setup-1.2.0.exe)** · [Release notes](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.0) · [التحقق من التنزيل](#verify) · [كود الإصدار](https://github.com/TheLegand/Nasaq/tree/v1.2.0) · [MIT](LICENSE)
+
+**Nasaq** is a local-first notebook with visual maps, a daily planner, calendars and alarms. For English, select **الإعدادات** (Settings) in the sidebar and choose **English**. Your notes and map names keep their original text. If you have 1.1.0, you can update from Settings → Updates. The Windows installer is unsigned and may trigger a SmartScreen warning. Nasaq verifies signed update metadata and the installer digest before installing an in-app update.
 
 [![Windows build](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml)
 
 **دفتر ملاحظات مفتوح المصدر بالعربية والإنجليزية لويندوز 64 بت.** غيّر اللغة من الإعدادات ضمن المظهر. يُحفظ اختيارك على الجهاز، ويظل نص ملاحظاتك كما كتبته. بعد حذف آخر خريطة، يمكنك فتح السلة واستعادتها أو إنشاء خريطة جديدة. تُحفظ بياناتك محليًا ويمكن العمل بلا حساب أو اتصال بالإنترنت.
 
-شغّل `npm run package` بعد تثبيت الحزم، ثم `npm run test:bilingual` لاختبار فتح المحرّر والحذف والاستعادة وتبديل اللغة في ملفات تعريف مؤقتة. لتجربة بيانات منفصلة شغّل `npm run preview:windows` وراجع [دليل المعاينة](docs/PREVIEW.ar.md).
-
-**[تحميل أحدث إصدار](https://github.com/TheLegand/Nasaq/releases/latest)** · [التحقق من التنزيل](#verify) · [البناء من المصدر](#build) · [الإبلاغ عن مشكلة](https://github.com/TheLegand/Nasaq/issues) · [رخصة MIT](LICENSE)
+[البناء من المصدر](#build) · [الإبلاغ عن مشكلة](https://github.com/TheLegand/Nasaq/issues) · [English screenshot](screenshots/english-1.2.png)
 
 ![خريطة رحلة اليابان في نَسَق](screenshots/windows.webp)
 
 ## التشغيل
 
-نزّل ملف `Nasaq-Setup-*.exe` من [صفحة الإصدارات](https://github.com/TheLegand/Nasaq/releases/latest). عند الترقية من نسخة ZIP القديمة، خذ نسخة احتياطية من الإعدادات ثم اختر «خروج» من أيقونة نَسَق بجانب الساعة قبل تشغيل المثبّت. افتح النسخة الجديدة من قائمة ابدأ.
+- **لأول مرة** نزّل ملف `Nasaq-Setup-1.2.0.exe` من [صفحة الإصدار](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.0) وافتحه بعد التحقّق منه.
+- **لو عندك 1.1.0** يكتشف التطبيق التحديث عند التشغيل وكل ست ساعات إذا كان الفحص التلقائي مفعّلًا. للفحص الآن افتح «الإعدادات» ثم «التحديثات» واختر «فحص التحديثات» ثم «تنزيل التحديث». بعد اكتمال التحقق اضغط «حفظ وتثبيت التحديث».
+- **لو عندك 1.0.0 ZIP** خذ نسخة احتياطية من الإعدادات ثم اختر «خروج» من أيقونة نَسَق بجانب الساعة قبل تشغيل المثبّت يدويًا. افتح النسخة الجديدة من قائمة ابدأ.
+- **نسخة المعاينة** لها بيانات منفصلة ولا تستقبل التحديثات المستقرة. احفظ نسخة احتياطية قبل نقل البيانات، فالاستيراد يستبدل مساحة العمل بعد موافقتك.
 
 <a id="verify"></a>
 
 ## التحقق من التنزيل
 
-قد يعرض Edge تحذيرًا بأن الملف قليل التنزيل أو أن الناشر غير معروف. مثبّت 1.1.0 لا يحمل توقيع Windows Authenticode. توضح [مايكروسوفت](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) كيف يقيّم SmartScreen سمعة الملفات والناشرين.
+قد يعرض Edge أو ويندوز تحذيرًا بأن الملف قليل التنزيل أو أن الناشر غير معروف. مثبّت 1.2.0 لا يحمل توقيع Windows Authenticode. توضح [مايكروسوفت](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) كيف يقيّم SmartScreen سمعة الملفات والناشرين.
 
-للتحقق من مثبّت **1.1.0** قبل تشغيله، افتح PowerShell داخل مجلد التنزيلات وشغّل الأمر التالي.
+للتحقق من مثبّت **1.2.0** قبل تشغيله، افتح PowerShell داخل مجلد التنزيلات وشغّل الأمر التالي.
 
 ```powershell
-Get-FileHash -LiteralPath .\Nasaq-Setup-1.1.0.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\Nasaq-Setup-1.2.0.exe -Algorithm SHA256
 ```
 
-يجب أن تطابق النتيجة البصمة المنشورة في [الإصدار 1.1.0](https://github.com/TheLegand/Nasaq/releases/tag/v1.1.0). إذا اختلفت، لا تشغّل الملف.
+يجب أن تطابق النتيجة البصمة المنشورة في [الإصدار 1.2.0](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.0). إذا اختلفت، لا تشغّل الملف.
 
 ```text
-ffc2d34fe5874b41b7c3a598c78c073b1f13f0b107647179f45e8a38766e958d
+6223cbbf0a7405eb50967e4cedd1137e7b2efef650c3631d001484cf87af9ca3
 ```
 
 للتحقق أيضًا من توقيع نَسَق، ضع المثبّت وملف `update.json` من الإصدار نفسه في مجلد واحد. من جذر نسخة موثوقة من الكود شغّل الأمر التالي مع مسار ذلك المجلد. يحتاج إلى Node.js 24 فقط ويعمل دون اتصال أو تشغيل المثبّت.
@@ -57,19 +60,28 @@ npm ci
 npm test
 npm run package
 npm run test:desktop
+npm run test:bilingual
 ```
 
 تجد التطبيق في `release/Nasaq-<version>/Nasaq.exe`. ينشئ `npm run installer` مثبّتًا محليًا في `release-artifacts`. لا تتطلب هذه الخطوات مفتاح الناشر. لا يُتوقّع أن تتطابق بصمة بناء محلي مع بصمة المثبّت المنشور، إذ تشمل الحزمة ملفات توثيق وبيانات بناء تتغيّر بين النسخ.
 
 راجع [واجهة التطبيق](src/) و[عمليات ويندوز والتحديثات](desktop/) و[الاختبارات](tests/). لتجربة الواجهة في المتصفح استخدم `npm run dev`. يختبر `node tests/desktop.cjs alarm` المنبّه في الخلفية في ملف مستخدم منفصل، مع كتم صوت عملية الاختبار.
 
-## الجديد في 1.1
+للتجربة ببيانات منفصلة شغّل `npm run preview:windows` وراجع [دليل المعاينة](docs/PREVIEW.ar.md).
+
+## الجديد في 1.2
+
+- افتح الملاحظة من زر النقاط الثلاث. عالجنا مشكلة الشاشة البيضاء عند تشغيل المحرّر لأول مرة.
+- غيّر لغة الواجهة بين العربية والإنجليزية من «الإعدادات» ثم «المظهر». يظل الاختيار محفوظًا بعد إغلاق البرنامج.
+- عند حذف آخر خريطة تظل المساحة فارغة، ويمكنك استعادة الخريطة من السلة بكل صورها وروابطها.
+- افتح «يومي» لتخطيط المهام، واضغط Ctrl+J لإضافة ملاحظة أو منبّه سريعًا. يمكنك أيضًا استعادة نسخة سابقة من ملاحظة أو عرض خريطة كجولة.
+
+## مزايا 1.1
 
 - غيّر نمط العرض بين الفاتح والداكن ونمط النظام. ابدأ خريطة بقالب للمذاكرة أو خطة مشروع أو تنظيم الأسبوع.
 - حدّد مجموعة عناصر باستخدام Shift مع السحب، أو M ثم السحب. حرّكها وحاذِها وغيّر ترتيب الطبقات، واستخدم Ctrl+C وCtrl+V لنسخها إلى خريطة أخرى. يمكنك تثبيت مواضع العناصر وأحجامها.
 - للبحث داخل ملاحظة استخدم Ctrl+F. يتيح لك F8 التركيز على الكتابة. من قائمة التصدير احفظ الملاحظة بصيغة نصية أو HTML. يعرض Ctrl+P نافذة الطباعة.
-- افتح «الإعدادات» ثم «التحديثات» لفحص الإصدار يدويًا. الفحص التلقائي يتصل بـ GitHub عند التشغيل وكل ست ساعات ويمكن إيقافه. لا تُرسل بيانات مساحة العمل. عند وجود إصدار جديد اضغط «تنزيل التحديث»، وبعد التحقق من سلامته اختر «حفظ وتثبيت التحديث».
-- إذا كنت تستخدم نسخة محمولة، التحديث يثبّت نسخة ويندوز في مجلد برامج المستخدم. افتحها من قائمة ابدأ في المرات التالية.
+- يمكنك إيقاف الفحص التلقائي من «الإعدادات» ثم «التحديثات». يتصل الفحص بـ GitHub دون إرسال بيانات مساحة العمل.
 
 ![خريطة الملاحظات في الوضع الداكن](screenshots/night.webp)
 
