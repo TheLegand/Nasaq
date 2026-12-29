@@ -1,6 +1,6 @@
 import {t as tr,language,type Language} from './i18n'
 import {Languages} from 'lucide-react'
-import {useState,useEffect,type ReactNode} from 'react'
+import {useState,useEffect,useRef,type ReactNode} from 'react'
 import {Sun,Moon,Monitor,Palette,Power,ShieldCheck,ArrowDownToLine,ExternalLink,HardDrive,RefreshCw,Check,Download,Upload,CloudOff,Loader2} from 'lucide-react'
 import {Modal,Swatches} from './ui'
 import type {Space} from './model'
@@ -55,8 +55,44 @@ type Props={
   initial:Section,appearance:ReturnType<typeof useAppearance>,release:ReturnType<typeof useUpdates>,
   space:Space,apply:(patch:Partial<Space>)=>void,close:()=>void,quit:()=>void,backup:()=>void,restore:()=>void,beforeInstall:()=>Promise<void>
 }
-function Switch({checked,change,children}:{checked:boolean,change:(b:boolean)=>void,children:ReactNode}){
-  return <label className="pref-row"><span>{children}</span><input type="checkbox" checked={checked} onChange={e=>change(e.target.checked)} role="switch"/></label>
+function Switch({checked,change,children,disabled=false}:{checked:boolean,change:(b:boolean)=>void,children:ReactNode,disabled?:boolean}){
+  return <label className="pref-row"><span>{children}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={e=>change(e.target.checked)} role="switch"/></label>
+}
+const startup = window.nasaq?.startup
+function WindowsStartup(){
+  const [enabled,setEnabled]=useState<boolean>()
+  const [busy,setBusy]=useState(false)
+  const [failed,setFailed]=useState(false)
+  const request=useRef(0)
+  async function sync(next?:boolean){
+    if(!startup)return
+    const id=++request.current
+    setBusy(true)
+    try{
+      const actual=await (next===undefined ? startup.get() : startup.set(next))
+      if(id!==request.current)return
+      setEnabled(actual)
+      setFailed(next!==undefined && next!==actual)
+    }catch{
+      if(id===request.current)setFailed(true)
+    }finally{
+      if(id===request.current)setBusy(false)
+    }
+  }
+  useEffect(()=>{
+    const refresh=()=>void sync()
+    refresh()
+    window.addEventListener('focus',refresh)
+    return ()=>{request.current++;window.removeEventListener('focus',refresh)}
+  },[])
+  return <div>
+    <Switch checked={enabled??false} disabled={busy||enabled===undefined} change={sync}>
+      {tr("تشغيل نَسَق عند تسجيل الدخول إلى ويندوز","Start Nasaq with Windows")}
+    </Switch>
+    {failed ? <p role="alert">{tr("تعذّر تأكيد إعداد بدء التشغيل في ويندوز.","Couldn’t verify the Windows startup setting.")}{' '}
+      <button className="retry-startup" type="button" disabled={busy} onClick={()=>void sync()}>{tr('إعادة المحاولة','Retry')}</button></p>
+      : <p>{tr("تفتح صفحة البداية تلقائيًا عند دخولك إلى حسابك على هذا الجهاز.","Open your start page automatically when you sign in on this PC.")}</p>}
+  </div>
 }
 export function Preferences({initial,appearance,release,space,apply,close,quit,backup,restore,beforeInstall,setLanguage}:Props){
   const [switching,switchState]=useState<'busy'|'failed'>()
@@ -95,11 +131,12 @@ export function Preferences({initial,appearance,release,space,apply,close,quit,b
       <fieldset><legend>{tr("لون التطبيق","Accent color")}</legend><Swatches value={space.accent} colors={['#6356e6','#2d71ce','#18785b','#b94060','#a45a22','#374154']} change={accent=>apply({accent})}/>
         {accentShade(space.accent)!==space.accent&&<p>{tr("تظهر الأزرار بدرجة أغمق من اللون المختار لسهولة القراءة.","Buttons use a darker shade for better contrast.")}</p>}
       </fieldset>
-      <fieldset><legend>{tr("عند بدء التشغيل","Open at startup")}</legend><div className="ns-filters">
+      <fieldset><legend>{tr("صفحة البداية","Start page")}</legend><div className="ns-filters">
         {startTabs.map(([key,label])=><button key={key} aria-pressed={home===key} onClick={()=>{
           changeHome(key);localStorage.setItem('nasaq-open-at',key)
         }}>{label}</button>)}
       </div></fieldset>
+      {startup&&<WindowsStartup/>}
       {window.nasaq&&<div><Switch checked={space.tray} change={tray=>apply({tray})}>{tr("إبقاء نسق في الخلفية عند إغلاق النافذة","Keep Nasaq in the background when the window closes")}</Switch>
       <p>{tr("يعمل المنبّه أثناء تشغيل نسق والجهاز مستيقظ. إنهاء التطبيق يوقف الرنين.","Alarms work while Nasaq is running and your device is awake. Quitting stops alarms.")}</p></div>}
     </>}

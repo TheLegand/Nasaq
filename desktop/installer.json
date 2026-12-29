@@ -9,6 +9,7 @@
     "artifactName": "Nasaq-Setup-${version}.exe"
   },
   "nsis": {
+    "include": "desktop/startup.nsh",
     "oneClick": true,
     "perMachine": false,
     "createDesktopShortcut": true,

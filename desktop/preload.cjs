@@ -3,6 +3,10 @@ const { contextBridge, ipcRenderer } = require('electron')
 const preview = process.argv.includes('--nasaq-preview')
 contextBridge.exposeInMainWorld('nasaq', {
   preview,
+  startup: !preview && process.argv.includes('--nasaq-startup-control') ? {
+    get: () => ipcRenderer.invoke('nasaq:startup'),
+    set: enabled => ipcRenderer.invoke('nasaq:startup', enabled),
+  } : undefined,
   setLanguage: language => {
     if (language === 'ar' || language === 'en') ipcRenderer.send('nasaq:language', language)
   },

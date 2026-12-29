@@ -7,6 +7,8 @@ const dist = path.join(__dirname, '..', 'dist')
 const entry = path.join(dist, 'index.html')
 const entryUrl = pathToFileURL(entry).href
 const preview = require('../package.json').nasaqPreview === true
+const desktopId = 'com.nasaq.desktop'
+const supportsStartup = process.platform === 'win32' && app.isPackaged && !preview
 const profile = app.commandLine.getSwitchValue('user-data-dir') ||
   (!app.isPackaged && process.env.NOTE_PROJECT_PROFILE) ||
   (preview && path.join(app.getPath('appData'), 'Nasaq Preview'))
@@ -70,6 +72,18 @@ function trusted(event) {
 }
 
 function connectDesktop() {
+  if (supportsStartup) {
+    ipcMain.handle('nasaq:startup', (event, enabled) => {
+      if (!trusted(event)) throw Error('Unauthorized')
+      if (enabled !== undefined) {
+        if (typeof enabled !== 'boolean') throw Error('Invalid startup preference')
+        app.setLoginItemSettings({name: desktopId, openAtLogin: enabled})
+      }
+      // Only our entry counts. Windows can disable it in Task Manager without removing it.
+      return app.getLoginItemSettings().launchItems.some(item =>
+        item.scope === 'user' && item.name === desktopId && item.enabled)
+    })
+  }
   ipcMain.on('nasaq:language', (event, language) => {
     if (!trusted(event) || (language !== 'ar' && language !== 'en')) return
     if (labels === nativeLabels[language]) return
@@ -106,7 +120,7 @@ function handleLink({ url }) {
 }
 
 async function start() {
-  app.setAppUserModelId(preview ? 'com.nasaq.preview' : 'com.nasaq.desktop')
+  app.setAppUserModelId(preview ? 'com.nasaq.preview' : desktopId)
   Menu.setApplicationMenu(null)
   icon = nativeImage.createFromPath(path.join(dist, 'Nasaq.ico'))
   if (icon.isEmpty()) icon = await app.getFileIcon(process.execPath)
@@ -115,7 +129,7 @@ async function start() {
     width: 1480, height: 930, minWidth: 800, minHeight: 570,
     icon, backgroundColor: '#f8f9fc', show: false,
     webPreferences: {
-      additionalArguments: preview ? ['--nasaq-preview'] : [],
+      additionalArguments: preview ? ['--nasaq-preview'] : supportsStartup ? ['--nasaq-startup-control'] : [],
       preload: path.join(__dirname, 'preload.cjs'),
       sandbox: true, contextIsolation: true, nodeIntegration: false,
       navigateOnDragDrop: false,
