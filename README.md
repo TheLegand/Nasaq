@@ -1,8 +1,8 @@
 # نَسَق · Nasaq
 
-**[تحميل نَسَق 1.2.0 لويندوز · Download for Windows x64](https://github.com/TheLegand/Nasaq/releases/download/v1.2.0/Nasaq-Setup-1.2.0.exe)** · [Release notes](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.0) · [التحقق من التنزيل](#verify) · [كود الإصدار](https://github.com/TheLegand/Nasaq/tree/v1.2.0) · [MIT](LICENSE)
+**[تحميل نَسَق 1.2.1 لويندوز · Download for Windows x64](https://github.com/TheLegand/Nasaq/releases/download/v1.2.1/Nasaq-Setup-1.2.1.exe)** · [Release notes](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.1) · [التحقق من التنزيل](#verify) · [كود الإصدار](https://github.com/TheLegand/Nasaq/tree/v1.2.1) · [MIT](LICENSE)
 
-**Nasaq** is a local-first notebook with visual maps, a daily planner, calendars and alarms. For English, select **الإعدادات** (Settings) in the sidebar and choose **English**. Your notes and map names keep their original text. If you have 1.1.0, you can update from Settings → Updates. The Windows installer is unsigned and may trigger a SmartScreen warning. Nasaq verifies signed update metadata and the installer digest before installing an in-app update.
+**Nasaq** is a local-first notebook with visual maps, a daily planner, calendars and alarms. For English, select **الإعدادات** (Settings) in the sidebar and choose **English**. Your notes and map names keep their original text. Update from 1.1.0 or 1.2.0 via Settings → Updates. To start Nasaq when you sign in, enable **Start Nasaq with Windows** under Settings → Appearance. This is off by default. The Windows installer is unsigned and may trigger a SmartScreen warning. Nasaq verifies signed update metadata and the installer digest before installing an in-app update.
 
 [![Windows build](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/TheLegand/Nasaq/actions/workflows/windows.yml)
 
@@ -14,8 +14,10 @@
 
 ## التشغيل
 
-- **لأول مرة** نزّل ملف `Nasaq-Setup-1.2.0.exe` من [صفحة الإصدار](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.0) وافتحه بعد التحقّق منه.
-- **لو عندك 1.1.0** يكتشف التطبيق التحديث عند التشغيل وكل ست ساعات إذا كان الفحص التلقائي مفعّلًا. للفحص الآن افتح «الإعدادات» ثم «التحديثات» واختر «فحص التحديثات» ثم «تنزيل التحديث». بعد اكتمال التحقق اضغط «حفظ وتثبيت التحديث».
+خيار **تشغيل نَسَق عند تسجيل الدخول إلى ويندوز** موجود في «الإعدادات» ضمن «المظهر». الخيار مغلق افتراضيًا. عند تفعيله يفتح نَسَق صفحة البداية التي اخترتها لحسابك على هذا الجهاز.
+
+- **لأول مرة** نزّل ملف `Nasaq-Setup-1.2.1.exe` من [صفحة الإصدار](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.1) وافتحه بعد التحقّق منه.
+- **لو عندك 1.1.0 أو 1.2.0** يكتشف التطبيق التحديث عند التشغيل وكل ست ساعات إذا كان الفحص التلقائي مفعّلًا. للفحص الآن افتح «الإعدادات» ثم «التحديثات» واختر «فحص التحديثات» ثم «تنزيل التحديث». بعد اكتمال التحقق اضغط «حفظ وتثبيت التحديث».
 - **لو عندك 1.0.0 ZIP** خذ نسخة احتياطية من الإعدادات ثم اختر «خروج» من أيقونة نَسَق بجانب الساعة قبل تشغيل المثبّت يدويًا. افتح النسخة الجديدة من قائمة ابدأ.
 - **نسخة المعاينة** لها بيانات منفصلة ولا تستقبل التحديثات المستقرة. احفظ نسخة احتياطية قبل نقل البيانات، فالاستيراد يستبدل مساحة العمل بعد موافقتك.
 
@@ -23,18 +25,18 @@
 
 ## التحقق من التنزيل
 
-قد يعرض Edge أو ويندوز تحذيرًا بأن الملف قليل التنزيل أو أن الناشر غير معروف. مثبّت 1.2.0 لا يحمل توقيع Windows Authenticode. توضح [مايكروسوفت](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) كيف يقيّم SmartScreen سمعة الملفات والناشرين.
+قد يعرض Edge أو ويندوز تحذيرًا بأن الملف قليل التنزيل أو أن الناشر غير معروف. مثبّت 1.2.1 لا يحمل توقيع Windows Authenticode. توضح [مايكروسوفت](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) كيف يقيّم SmartScreen سمعة الملفات والناشرين.
 
-للتحقق من مثبّت **1.2.0** قبل تشغيله، افتح PowerShell داخل مجلد التنزيلات وشغّل الأمر التالي.
+للتحقق من مثبّت **1.2.1** قبل تشغيله، افتح PowerShell داخل مجلد التنزيلات وشغّل الأمر التالي.
 
 ```powershell
-Get-FileHash -LiteralPath .\Nasaq-Setup-1.2.0.exe -Algorithm SHA256
+Get-FileHash -LiteralPath .\Nasaq-Setup-1.2.1.exe -Algorithm SHA256
 ```
 
-يجب أن تطابق النتيجة البصمة المنشورة في [الإصدار 1.2.0](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.0). إذا اختلفت، لا تشغّل الملف.
+يجب أن تطابق النتيجة البصمة المنشورة في [الإصدار 1.2.1](https://github.com/TheLegand/Nasaq/releases/tag/v1.2.1). إذا اختلفت، لا تشغّل الملف.
 
 ```text
-6223cbbf0a7405eb50967e4cedd1137e7b2efef650c3631d001484cf87af9ca3
+c6a79418dee59f1343af7e315ecf018ea9c2c6d73651dd66d5bb98f989a97ec9
 ```
 
 للتحقق أيضًا من توقيع نَسَق، ضع المثبّت وملف `update.json` من الإصدار نفسه في مجلد واحد. من جذر نسخة موثوقة من الكود شغّل الأمر التالي مع مسار ذلك المجلد. يحتاج إلى Node.js 24 فقط ويعمل دون اتصال أو تشغيل المثبّت.
@@ -61,6 +63,7 @@ npm test
 npm run package
 npm run test:desktop
 npm run test:bilingual
+npm run test:startup
 ```
 
 تجد التطبيق في `release/Nasaq-<version>/Nasaq.exe`. ينشئ `npm run installer` مثبّتًا محليًا في `release-artifacts`. لا تتطلب هذه الخطوات مفتاح الناشر. لا يُتوقّع أن تتطابق بصمة بناء محلي مع بصمة المثبّت المنشور، إذ تشمل الحزمة ملفات توثيق وبيانات بناء تتغيّر بين النسخ.
